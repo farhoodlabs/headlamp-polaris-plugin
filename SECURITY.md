@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Use [GitHub's private vulnerability reporting](https://github.com/privilegedescalation/headlamp-polaris-plugin/security/advisories/new). Please don't open a public issue.
+Use [GitHub's private vulnerability reporting](https://github.com/farhoodlabs/headlamp-polaris-plugin/security/advisories/new). Please don't open a public issue.
 
 - We confirm within 48 hours and give a first assessment within a week.
 - Critical problems are fixed within 2 weeks, high ones within 4 weeks, and others in the next release.

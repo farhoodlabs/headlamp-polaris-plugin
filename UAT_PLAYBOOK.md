@@ -7,7 +7,7 @@ candidate before merging `uat → main`.
 
 1. Confirm the GitHub Release for the target version exists:
    ```
-   gh release view <version> --repo privilegedescalation/headlamp-polaris-plugin
+   gh release view <version> --repo farhoodlabs/headlamp-polaris-plugin
    ```
 2. Note the expected `sha256` from `artifacthub-pkg.yml` under
    `headlamp/plugin/archive-checksum`.
@@ -17,7 +17,7 @@ candidate before merging `uat → main`.
 ```bash
 VERSION=v1.0.1   # the release you are checking
 ASSET="headlamp-polaris-${VERSION#v}.tar.gz"
-ARCHIVE_URL="https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/download/${VERSION}/${ASSET}"
+ARCHIVE_URL="https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/download/${VERSION}/${ASSET}"
 
 # Must return HTTP 302 → redirects to release-assets.githubusercontent.com
 curl -sI "${ARCHIVE_URL}" | head -5

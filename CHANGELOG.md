@@ -5,7 +5,7 @@ All notable changes to the Headlamp Polaris Plugin will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Versions that are not listed here are on the [releases page](https://github.com/privilegedescalation/headlamp-polaris-plugin/releases).
+Versions that are not listed here are on the [releases page](https://github.com/farhoodlabs/headlamp-polaris-plugin/releases).
 
 ## [Unreleased]
 
@@ -24,6 +24,7 @@ Versions that are not listed here are on the [releases page](https://github.com/
 - Exemption controls are hidden from users who can't patch the workload
 - "Affected Workloads" is now "Affected Resources", and counts each resource once instead of once per container
 - Requires Headlamp 0.28 or later
+- The project moved to https://github.com/farhoodlabs/headlamp-polaris-plugin. Installations keep working, because the Artifact Hub address stays the same
 
 ### Fixed
 - Links to the namespace report no longer lead to a "page doesn't exist" error
@@ -351,36 +352,36 @@ now frozen — no breaking changes without a new major version.
 - Automated release workflow
 - Basic CI/CD pipeline
 
-[Unreleased]: https://github.com/privilegedescalation/headlamp-polaris-plugin/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/privilegedescalation/headlamp-polaris-plugin/compare/v0.7.2...v1.0.0
-[0.6.0]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.6.0
-[0.3.5]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.3.5
-[0.3.4]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.3.4
-[0.3.3]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.3.3
-[0.3.2]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.3.2
-[0.3.1]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.3.1
-[0.3.0]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.3.0
-[0.2.5]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.2.5
-[0.2.4]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.2.4
-[0.2.3]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.2.3
-[0.2.2]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.2.2
-[0.2.1]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.2.1
-[0.2.0]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.2.0
-[0.1.7]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.1.7
-[0.1.6]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.1.6
-[0.1.5]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.1.5
-[0.1.4]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.1.4
-[0.1.3]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.1.3
-[0.1.2]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.1.2
-[0.1.1]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.1.1
-[0.1.0]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.1.0
-[0.0.10]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.0.10
-[0.0.9]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.0.9
-[0.0.8]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.0.8
-[0.0.7]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.0.7
-[0.0.6]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.0.6
-[0.0.5]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.0.5
-[0.0.4]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.0.4
-[0.0.3]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.0.3
-[0.0.2]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.0.2
-[0.0.1]: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/tag/v0.0.1
+[Unreleased]: https://github.com/farhoodlabs/headlamp-polaris-plugin/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/farhoodlabs/headlamp-polaris-plugin/compare/v0.7.2...v1.0.0
+[0.6.0]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.6.0
+[0.3.5]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.3.5
+[0.3.4]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.3.4
+[0.3.3]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.3.3
+[0.3.2]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.3.2
+[0.3.1]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.3.1
+[0.3.0]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.3.0
+[0.2.5]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.2.5
+[0.2.4]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.2.4
+[0.2.3]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.2.3
+[0.2.2]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.2.2
+[0.2.1]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.2.1
+[0.2.0]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.2.0
+[0.1.7]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.1.7
+[0.1.6]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.1.6
+[0.1.5]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.1.5
+[0.1.4]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.1.4
+[0.1.3]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.1.3
+[0.1.2]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.1.2
+[0.1.1]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.1.1
+[0.1.0]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.1.0
+[0.0.10]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.0.10
+[0.0.9]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.0.9
+[0.0.8]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.0.8
+[0.0.7]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.0.7
+[0.0.6]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.0.6
+[0.0.5]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.0.5
+[0.0.4]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.0.4
+[0.0.3]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.0.3
+[0.0.2]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.0.2
+[0.0.1]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.0.1

@@ -66,4 +66,4 @@ The browser requests a full URL directly. It is blocked if:
 
 ## Report a problem
 
-[Open an issue](https://github.com/privilegedescalation/headlamp-polaris-plugin/issues) with the versions of Headlamp, the plugin and Polaris, and any errors in the browser console. Audit results describe the weak spots of your cluster, so don't post them in public.
+[Open an issue](https://github.com/farhoodlabs/headlamp-polaris-plugin/issues) with the versions of Headlamp, the plugin and Polaris, and any errors in the browser console. Audit results describe the weak spots of your cluster, so don't post them in public.
