@@ -1,11 +1,44 @@
 name: Topology Hygiene
 
+# This repository is public. Fails when a file names something that only exists
+# inside our own infrastructure: in-cluster service DNS, or a host under one of
+# our internal domains. Use a placeholder such as headlamp.example.com instead.
+
 on:
   push:
-    branches: [dev, uat, main]
+    branches: [main]
   pull_request:
-    branches: [dev, uat, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   topology-hygiene:
-    uses: privilegedescalation/.github/.github/workflows/topology-hygiene.yaml@main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+
+      - name: Scan for internal names
+        env:
+          # A repository variable, so that this public file does not publish the
+          # names it guards. A regular expression, for example corp\.example\.com
+          INTERNAL_DOMAIN_PATTERN: ${{ vars.INTERNAL_DOMAIN_PATTERN }}
+        run: |
+          PATTERN='\.svc\.cluster\.local|[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.svc\b'
+          if [ -n "$INTERNAL_DOMAIN_PATTERN" ]; then
+            PATTERN="$PATTERN|$INTERNAL_DOMAIN_PATTERN"
+          else
+            echo "::notice::INTERNAL_DOMAIN_PATTERN is not available (normal for forks), so only service DNS is checked."
+          fi
+
+          # List files and line numbers only: this log is public as well.
+          MATCHES=$(git grep -nIiE "$PATTERN" -- . ':(exclude).github/workflows/topology-hygiene.yaml' | cut -d: -f1,2 || true)
+          if [ -n "$MATCHES" ]; then
+            echo "$MATCHES" | while IFS=: read -r file line; do
+              echo "::error file=$file,line=$line::Internal name in a public repository. Use a placeholder."
+            done
+            exit 1
+          fi
+          echo "No internal names found."
