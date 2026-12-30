@@ -122,6 +122,27 @@ describe('exemptions', () => {
     expect(screen.getByRole('checkbox', { name: 'Run as Root' })).toBeTruthy();
   });
 
+  it('rechecks watched annotations before a pending selection can be applied', async () => {
+    const { resource, patch } = makeResource('web');
+    let update!: (value: Record<string, string>) => void;
+    function Watch() {
+      const [current, setCurrent] = React.useState<Record<string, string>>({});
+      update = setCurrent;
+      resource.metadata.annotations = current;
+      return <InlineAuditSection resource={resource} />;
+    }
+    renderWithPolaris(<Watch />);
+    await userEvent.click(await screen.findByText('Add Exemption'));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Run as Root' }));
+    act(() => update({ 'polaris.fairwinds.com/runAsRootAllowed-exempt': 'true' }));
+    expect(screen.queryByRole('checkbox', { name: 'Run as Root' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    act(() => update(annotations));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText('Add Exemption')).toBeNull();
+    expect(patch).not.toHaveBeenCalled();
+  });
+
   it('can exempt from all checks', async () => {
     const { resource, patch } = makeResource('web');
     renderWithPolaris(<InlineAuditSection resource={resource} />);

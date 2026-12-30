@@ -76,6 +76,16 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
     }
   }
 
+  const proxyHint = t(
+    'A service proxy path, or a full URL such as https://polaris.example.com. Leave empty for the default.'
+  );
+  const invalidHint = t(
+    'Enter a path starting with / or an HTTP(S) URL without credentials, a query or a fragment. Invalid values use the default proxy.'
+  );
+  const clusterHint = t(
+    'Choose the cluster this dashboard reports on. All other clusters use the default service proxy.'
+  );
+
   return (
     <SectionBox title={t('Polaris Settings')}>
       <NameValueTable
@@ -110,15 +120,7 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
                 }
                 placeholder={DEFAULT_DASHBOARD_URL}
                 error={!isUrlValid}
-                helperText={
-                  isUrlValid
-                    ? t(
-                        'A service proxy path, or a full URL such as https://polaris.example.com. Leave empty for the default.'
-                      )
-                    : t(
-                        'Enter a path starting with / or an HTTP(S) URL without credentials, a query or a fragment. Invalid values use the default proxy.'
-                      )
-                }
+                helperText={isUrlValid ? proxyHint : invalidHint}
                 inputProps={{ 'aria-label': t('Dashboard URL') }}
               />
             ),
@@ -138,13 +140,7 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
                           ? change({ dashboardUrl: url, dashboardCluster: e.target.value })
                           : setChosenCluster(e.target.value)
                       }
-                      helperText={
-                        external
-                          ? t(
-                              'Choose the cluster this dashboard reports on. All other clusters use the default service proxy.'
-                            )
-                          : undefined
-                      }
+                      helperText={external ? clusterHint : undefined}
                       inputProps={{
                         'aria-label': external ? t('Dashboard cluster') : t('Cluster to test'),
                       }}

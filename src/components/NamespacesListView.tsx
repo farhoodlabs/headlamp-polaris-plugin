@@ -1,3 +1,4 @@
+import { Utils } from '@kinvolk/headlamp-plugin/lib';
 import {
   ActionButton,
   Loader,
@@ -262,7 +263,7 @@ export default function NamespacesListView() {
   return (
     <>
       <AuditHeader title={t('Polaris — Namespaces')} />
-      {error && <AuditError error={error} />}
+      {error && !(selected && data) && <AuditError error={error} />}
       {!data && !error && <NoData />}
       {data && (
         <SectionBox>
@@ -291,6 +292,10 @@ export default function NamespacesListView() {
           title={t('Polaris — {{namespace}}', { namespace: getLabel(selected, t) })}
           onClose={() => select(null)}
         >
+          <Typography variant="body2" color="text.secondary">
+            {t('Audited {{time}}', { time: Utils.localeDate(data.AuditTime) })}
+          </Typography>
+          {error && <AuditError error={error} />}
           <Box onClick={handlePanelClick}>
             {selectedResults ? (
               <NamespaceDetails results={selectedResults} />

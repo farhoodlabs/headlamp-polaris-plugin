@@ -1,10 +1,10 @@
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { PolarisSettings as Settings } from '../api/settings';
 import { headlamp, request } from '../testing/headlamp';
-import { resetPolaris } from '../testing/render';
+import { audit, resetPolaris } from '../testing/render';
 import PolarisSettings from './PolarisSettings';
 
 vi.mock('@kinvolk/headlamp-plugin/lib', async () => (await import('../testing/headlamp')).lib);
@@ -122,4 +122,50 @@ it('discards a pending test after editing the URL and clears feedback on cluster
   await userEvent.click(screen.getByRole('combobox', { name: 'Cluster to test' }));
   await userEvent.click(screen.getByRole('option', { name: 'main' }));
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('rejects an incomplete response in settings and accepts a later valid audit', async () => {
+  request.mockResolvedValueOnce({ ...audit, ClusterInfo: null });
+  render(<SettingsPage />);
+  const button = screen.getByRole('button', { name: 'Test Connection' });
+  await userEvent.click(button);
+  expect(await screen.findByRole('alert')).toHaveTextContent('not with Polaris results');
+  await userEvent.click(button);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Connected to main');
+});
+
+it('allows a fresh test after timeout and ignores the late response', async () => {
+  vi.useFakeTimers();
+  try {
+    let resolveFirst!: (value: unknown) => void;
+    const first = new Promise(resolve => {
+      resolveFirst = resolve;
+    });
+    const get = vi
+      .fn()
+      .mockReturnValueOnce(first)
+      .mockResolvedValue({ ok: true, json: async () => audit });
+    vi.stubGlobal('fetch', get);
+    render(
+      <SettingsPage
+        initial={{ dashboardUrl: 'https://polaris.example.com', dashboardCluster: 'main' }}
+      />
+    );
+    const button = screen.getByRole('button', { name: 'Test Connection' });
+    fireEvent.click(button);
+    expect(button).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(120000));
+    expect(screen.getByRole('alert')).toHaveTextContent('timed out');
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    expect(screen.getByRole('alert')).toHaveTextContent('Connected to');
+    await act(async () => {
+      resolveFirst({ ok: false, status: 404 });
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Connected to');
+  } finally {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
 });

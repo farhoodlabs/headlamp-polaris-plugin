@@ -128,6 +128,13 @@ export default function ExemptionManager({ resource, failures }: ExemptionManage
     }
   }
 
+  function remove(annotation: string) {
+    return patchAnnotations(
+      { [annotation]: null },
+      t('Exemption removed. Results change after the next Polaris audit.')
+    );
+  }
+
   return (
     <SectionBox title={t('Exemptions')} headerProps={{ headerStyle: 'subsection' }}>
       {feedback && (
@@ -153,12 +160,7 @@ export default function ExemptionManager({ resource, failures }: ExemptionManage
                     'Remove the annotation {{annotation}} from this {{kind}}? Other exemptions may still apply.',
                     { annotation: e.annotation, kind: resource.kind }
                   )}
-                  onConfirm={() =>
-                    patchAnnotations(
-                      { [e.annotation]: null },
-                      t('Exemption removed. Results change after the next Polaris audit.')
-                    )
-                  }
+                  onConfirm={() => remove(e.annotation)}
                 >
                   {t('Remove')}
                 </ConfirmButton>

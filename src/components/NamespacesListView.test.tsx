@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PLUGIN_NAME } from '../api/settings';
+import { refreshAudit } from '../api/auditStore';
+import { DEFAULT_DASHBOARD_URL, PLUGIN_NAME } from '../api/settings';
 import { headlamp, request, saveConfig } from '../testing/headlamp';
 import { audit, renderWithPolaris, resetPolaris, rowsOf } from '../testing/render';
 import NamespacesListView from './NamespacesListView';
@@ -87,6 +88,19 @@ describe('panel', () => {
     expect(screen.getByLabelText('Polaris — shop')).toBeTruthy();
     await userEvent.click(link);
     await waitFor(() => expect(screen.queryByLabelText('Polaris — shop')).toBeNull());
+  });
+
+  it('exposes refresh failure and recovery inside the open modal', async () => {
+    renderWithPolaris(<NamespacesListView />, PAGE + '?namespace=shop');
+    const panel = within(await screen.findByRole('dialog'));
+    request.mockRejectedValueOnce(new Error('unavailable'));
+    await act(async () => {
+      await refreshAudit({ cluster: 'main', dashboardUrl: DEFAULT_DASHBOARD_URL });
+    });
+    expect(panel.getByRole('alert')).toHaveTextContent('unavailable');
+    expect(panel.getByText(/^Audited /)).toBeTruthy();
+    await userEvent.click(panel.getByRole('button', { name: 'Retry' }));
+    await waitFor(() => expect(panel.queryByRole('alert')).toBeNull());
   });
 
   it('leaves out resources without checks', async () => {
