@@ -9,6 +9,8 @@ Versions that are not listed here are on the [releases page](https://github.com/
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-30
+
 ### Added
 - Cluster-scoped resources, such as ClusterRoles, are listed on the Namespaces page
 - The namespace panel shows which checks fail, with messages and links to the resources
@@ -352,7 +354,9 @@ now frozen — no breaking changes without a new major version.
 - Automated release workflow
 - Basic CI/CD pipeline
 
-[Unreleased]: https://github.com/farhoodlabs/headlamp-polaris-plugin/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/farhoodlabs/headlamp-polaris-plugin/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/farhoodlabs/headlamp-polaris-plugin/compare/v1.0.1...v1.1.0
+[1.0.1]: https://github.com/farhoodlabs/headlamp-polaris-plugin/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/farhoodlabs/headlamp-polaris-plugin/compare/v0.7.2...v1.0.0
 [0.6.0]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.6.0
 [0.3.5]: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/tag/v0.3.5
