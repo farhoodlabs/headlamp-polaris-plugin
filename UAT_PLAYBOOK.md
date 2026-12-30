@@ -38,22 +38,17 @@ Expected output must match the `headlamp/plugin/archive-checksum` value in
 For v1.0.1 the expected sha256 is:
 `1e05d079c7032cf55ebde85e116cb65b686d207f4b6a3b0f716f0af93f933e7e`
 
-## Step 3 — Confirm no dead links remain
+## Step 3 — Confirm no internal names remain
 
-```bash
-# No farh.net / git.farh.net references should appear in these files
-grep -rn "farh.net\|git\.farh" README.md artifacthub-pkg.yml
-```
-
-Expected: zero matches.
+The Topology Hygiene check covers the whole repository. Confirm it passed on the
+commit being released.
 
 ## Step 4 — ArtifactHub metadata correctness
 
 Open `artifacthub-pkg.yml` and verify:
 - `version:` matches the release tag
-- `headlamp/plugin/archive-url` uses `github.com` (not `git.farh.net`)
+- `headlamp/plugin/archive-url` uses `github.com`
 - `headlamp/plugin/archive-checksum` matches the sha256 from Step 2
-- No other `farh.net` references
 
 ## Step 5 — README version pin
 
@@ -68,7 +63,7 @@ grep "releases/download" README.md
 
 - [ ] Archive URL resolves (302 → `release-assets.githubusercontent.com`)
 - [ ] Downloaded asset sha256 matches `artifacthub-pkg.yml` checksum
-- [ ] Zero `farh.net` references in `README.md` and `artifacthub-pkg.yml`
+- [ ] Topology Hygiene passed
 - [ ] `artifacthub-pkg.yml` version and checksum match the release
 - [ ] `README.md` version pin matches the release
 

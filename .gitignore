@@ -6,4 +6,5 @@ dist/
 .env.local
 .eslintcache
 package-lock.json
+.claude/settings.local.json
 coverage/
