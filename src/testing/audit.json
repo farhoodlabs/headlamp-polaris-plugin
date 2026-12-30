@@ -1,0 +1,185 @@
+{
+  "PolarisOutputVersion": "1.0",
+  "AuditTime": "2026-01-01T12:00:00Z",
+  "SourceType": "Cluster",
+  "SourceName": "https://kubernetes.example",
+  "DisplayName": "example",
+  "ClusterInfo": { "Version": "1.34", "Nodes": 3, "Pods": 12, "Namespaces": 2, "Controllers": 4 },
+  "Score": 57,
+  "Results": [
+    {
+      "Name": "web",
+      "Namespace": "shop",
+      "Kind": "Deployment",
+      "Results": {
+        "deploymentMissingReplicas": {
+          "ID": "deploymentMissingReplicas",
+          "Message": "Only one replica is scheduled",
+          "Details": null,
+          "Success": false,
+          "Severity": "warning",
+          "Category": "Reliability"
+        }
+      },
+      "PodResult": {
+        "Name": "",
+        "Results": {
+          "hostNetworkSet": {
+            "ID": "hostNetworkSet",
+            "Message": "Host network is not configured",
+            "Details": null,
+            "Success": true,
+            "Severity": "danger",
+            "Category": "Security"
+          },
+          "topologySpreadConstraint": {
+            "ID": "topologySpreadConstraint",
+            "Message": "Pod should be configured with a valid topology spread constraint",
+            "Details": null,
+            "Success": false,
+            "Severity": "warning",
+            "Category": "Reliability"
+          }
+        },
+        "ContainerResults": [
+          {
+            "Name": "app",
+            "Results": {
+              "runAsRootAllowed": {
+                "ID": "runAsRootAllowed",
+                "Message": "Should not be allowed to run as root",
+                "Details": null,
+                "Success": false,
+                "Severity": "danger",
+                "Category": "Security"
+              },
+              "cpuLimitsMissing": {
+                "ID": "cpuLimitsMissing",
+                "Message": "CPU limits are set",
+                "Details": null,
+                "Success": true,
+                "Severity": "warning",
+                "Category": "Efficiency"
+              }
+            }
+          },
+          {
+            "Name": "proxy",
+            "Results": {
+              "runAsRootAllowed": {
+                "ID": "runAsRootAllowed",
+                "Message": "Should not be allowed to run as root",
+                "Details": null,
+                "Success": false,
+                "Severity": "danger",
+                "Category": "Security"
+              },
+              "cpuLimitsMissing": {
+                "ID": "cpuLimitsMissing",
+                "Message": "CPU limits are set",
+                "Details": null,
+                "Success": true,
+                "Severity": "warning",
+                "Category": "Efficiency"
+              }
+            }
+          }
+        ]
+      },
+      "CreatedTime": "2025-01-01T00:00:00Z"
+    },
+    {
+      "Name": "worker",
+      "Namespace": "shop",
+      "Kind": "Deployment",
+      "Results": {
+        "deploymentMissingReplicas": {
+          "ID": "deploymentMissingReplicas",
+          "Message": "Only one replica is scheduled",
+          "Details": null,
+          "Success": false,
+          "Severity": "warning",
+          "Category": "Reliability"
+        }
+      },
+      "PodResult": {
+        "Name": "",
+        "Results": null,
+        "ContainerResults": [
+          {
+            "Name": "app",
+            "Results": {
+              "runAsRootAllowed": {
+                "ID": "runAsRootAllowed",
+                "Message": "Is not allowed to run as root",
+                "Details": null,
+                "Success": true,
+                "Severity": "danger",
+                "Category": "Security"
+              },
+              "pullPolicyNotAlways": {
+                "ID": "pullPolicyNotAlways",
+                "Message": "Image pull policy should be \"Always\"",
+                "Details": null,
+                "Success": false,
+                "Severity": "ignore",
+                "Category": "Reliability"
+              }
+            }
+          }
+        ]
+      },
+      "CreatedTime": "2025-01-01T00:00:00Z"
+    },
+    {
+      "Name": "default",
+      "Namespace": "shop",
+      "Kind": "ServiceAccount",
+      "Results": {},
+      "PodResult": null,
+      "CreatedTime": "0001-01-01T00:00:00Z"
+    },
+    {
+      "Name": "exec",
+      "Namespace": "billing",
+      "Kind": "RoleBinding",
+      "Results": {
+        "rolebindingRolePodExecAttach": {
+          "ID": "rolebindingRolePodExecAttach",
+          "Message": "The RoleBinding does not reference a Role allowing Pod exec or attach",
+          "Details": null,
+          "Success": true,
+          "Severity": "danger",
+          "Category": "Security"
+        }
+      },
+      "PodResult": null,
+      "CreatedTime": "0001-01-01T00:00:00Z"
+    },
+    {
+      "Name": "ops-admin",
+      "Namespace": "",
+      "Kind": "ClusterRoleBinding",
+      "Results": {
+        "clusterrolebindingClusterAdmin": {
+          "ID": "clusterrolebindingClusterAdmin",
+          "Message": "The ClusterRoleBinding references the default cluster-admin ClusterRole",
+          "Details": null,
+          "Success": false,
+          "Severity": "danger",
+          "Category": "Security"
+        },
+        "acmeTeamLabelMissing": {
+          "ID": "acmeTeamLabelMissing",
+          "Message": "A team label is set",
+          "Details": null,
+          "Success": true,
+          "Severity": "warning",
+          "Category": "Acme"
+        }
+      },
+      "PodResult": null,
+      "CreatedTime": "0001-01-01T00:00:00Z"
+    }
+  ]
+}

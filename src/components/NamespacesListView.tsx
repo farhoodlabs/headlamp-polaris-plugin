@@ -1,351 +1,275 @@
 import {
+  ActionButton,
   Loader,
   NameValueTable,
   SectionBox,
-  SectionHeader,
   SimpleTable,
   StatusLabel,
 } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
+import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
-import IconButton from '@mui/material/IconButton';
-import { useTheme } from '@mui/material/styles';
-import React, { useEffect, useState } from 'react';
+import Link from '@mui/material/Link';
+import Typography from '@mui/material/Typography';
+import React from 'react';
 import { useHistory, useLocation } from 'react-router-dom';
+import { getCheckName } from '../api/checkNames';
 import {
+  bySeverity,
+  CheckFailure,
+  CLUSTER_SCOPE,
   computeScore,
-  countResultsForItems,
-  filterResultsByNamespace,
-  getNamespaces,
-  getPolarisProxyUrl,
+  countResults,
+  getFailures,
+  groupByNamespace,
   Result,
   ResultCounts,
 } from '../api/polaris';
 import { usePolarisDataContext } from '../api/PolarisDataContext';
+import { isFullUrl } from '../api/settings';
+import {
+  AuditError,
+  AuditHeader,
+  countRows,
+  NoData,
+  ResourceLink,
+  ScoreLabel,
+  SeverityLabel,
+} from './common';
 
-function scoreStatus(score: number): 'success' | 'warning' | 'error' {
-  if (score >= 80) return 'success';
-  if (score >= 50) return 'warning';
-  return 'error';
-}
-
-interface NamespaceRow {
-  namespace: string;
+interface ScoredRow extends ResultCounts {
   score: number;
-  pass: number;
-  warning: number;
-  danger: number;
-  skipped: number;
 }
 
-function resourceCounts(result: Result): ResultCounts {
-  return countResultsForItems([result]);
-}
-
-interface NamespaceDetailPanelProps {
+interface NamespaceRow extends ScoredRow {
   namespace: string;
-  onClose: () => void;
 }
 
-function NamespaceDetailPanel({ namespace, onClose }: NamespaceDetailPanelProps) {
-  const theme = useTheme();
-  const [isMaximized, setIsMaximized] = React.useState(false);
-  const { data, loading, error } = usePolarisDataContext();
+type ResourceRow = Result & ScoredRow;
+type FailureRow = CheckFailure & { resource: Result };
 
-  if (loading) {
-    return (
-      <div style={{ padding: '20px' }}>
-        <Loader title={`Loading Polaris data for ${namespace}...`} />
-      </div>
-    );
-  }
+function scored(results: Result[]): ScoredRow {
+  const counts = countResults(results);
+  return { ...counts, score: computeScore(counts) };
+}
 
-  if (error) {
-    return (
-      <div style={{ padding: '20px' }}>
-        <SectionBox title="Error">
-          <NameValueTable
-            rows={[
-              {
-                name: 'Status',
-                value: <StatusLabel status="error">{error}</StatusLabel>,
-              },
-            ]}
-          />
-        </SectionBox>
-      </div>
-    );
-  }
+function getLabel(namespace: string): string {
+  return namespace === CLUSTER_SCOPE ? 'Cluster-scoped resources' : namespace;
+}
 
-  if (!data) {
-    return (
-      <div style={{ padding: '20px' }}>
-        <SectionBox title="No Data">
-          <NameValueTable rows={[{ name: 'Status', value: 'No Polaris audit results found.' }]} />
-        </SectionBox>
-      </div>
-    );
-  }
+/** Score and count columns, shared by the namespace and resource tables. */
+const SCORE_COLUMNS = [
+  {
+    label: 'Score',
+    getter: (row: ScoredRow) => <ScoreLabel score={row.score} />,
+    sort: (row: ScoredRow) => row.score,
+  },
+  {
+    label: 'Pass',
+    getter: (row: ScoredRow) => <StatusLabel status="success">{row.pass}</StatusLabel>,
+    sort: (row: ScoredRow) => row.pass,
+  },
+  {
+    label: 'Warning',
+    getter: (row: ScoredRow) => <StatusLabel status="warning">{row.warning}</StatusLabel>,
+    sort: (row: ScoredRow) => row.warning,
+  },
+  {
+    label: 'Danger',
+    getter: (row: ScoredRow) => <StatusLabel status="error">{row.danger}</StatusLabel>,
+    sort: (row: ScoredRow) => row.danger,
+  },
+];
 
-  const results = filterResultsByNamespace(data, namespace);
-  const counts = countResultsForItems(results);
-  const score = computeScore(counts);
-  const status = scoreStatus(score);
-
-  const countsPerResource = new Map<string, ResultCounts>();
-  for (const r of results) {
-    countsPerResource.set(`${r.Namespace}/${r.Kind}/${r.Name}`, resourceCounts(r));
-  }
-
-  function getResourceCounts(row: Result): ResultCounts {
-    return countsPerResource.get(`${row.Namespace}/${row.Kind}/${row.Name}`) ?? resourceCounts(row);
-  }
+function NamespaceDetails({ results }: { results: Result[] }) {
+  const { dashboardUrl } = usePolarisDataContext();
+  const summary = scored(results);
+  const resources: ResourceRow[] = results
+    .map(result => ({ ...result, ...scored([result]) }))
+    .filter(row => row.total > 0);
+  const failures: FailureRow[] = results
+    .flatMap(resource => getFailures(resource).map(failure => ({ ...failure, resource })))
+    .sort(bySeverity);
 
   return (
-    <div
-      style={{
-        width: isMaximized ? 'calc(100vw - 240px)' : '1000px',
-        padding: '20px',
-        transition: 'width 0.3s ease',
-      }}
-    >
-      <div
-        style={{
-          marginBottom: '20px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        <h2 style={{ margin: 0, color: theme.palette.text.primary }}>Polaris — {namespace}</h2>
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <IconButton
-            onClick={() => setIsMaximized(!isMaximized)}
-            aria-label={isMaximized ? 'Minimize panel' : 'Maximize panel'}
-            title={isMaximized ? 'Minimize' : 'Maximize'}
-            size="small"
-          >
-            {isMaximized ? '\u229F' : '\u22A1'}
-          </IconButton>
-          <IconButton onClick={onClose} aria-label="Close panel" title="Close" size="small">
-            \u00D7
-          </IconButton>
-        </div>
-      </div>
-
-      <SectionBox title="External">
+    <>
+      <SectionBox title="Score">
         <NameValueTable
           rows={[
+            { name: 'Score', value: <ScoreLabel score={summary.score} /> },
+            ...countRows(summary),
             {
+              // Through the service proxy the dashboard loads without its styles, so it
+              // is only linked when it has an address of its own.
               name: 'Polaris Dashboard',
               value: (
-                <a href={getPolarisProxyUrl()} target="_blank" rel="noopener noreferrer">
-                  View in Polaris Dashboard
-                </a>
+                <Link href={dashboardUrl} target="_blank" rel="noopener noreferrer">
+                  {dashboardUrl}
+                </Link>
               ),
+              hide: !isFullUrl(dashboardUrl),
             },
           ]}
         />
       </SectionBox>
 
-      <SectionBox title="Namespace Score">
-        <NameValueTable
-          rows={[
+      <SectionBox title="Failing Checks">
+        <SimpleTable
+          columns={[
             {
-              name: 'Score',
-              value: <StatusLabel status={status}>{score}%</StatusLabel>,
-            },
-            { name: 'Total Checks', value: String(counts.total) },
-            {
-              name: 'Pass',
-              value: <StatusLabel status="success">{counts.pass}</StatusLabel>,
-            },
-            {
-              name: 'Warning',
-              value: <StatusLabel status="warning">{counts.warning}</StatusLabel>,
-            },
-            {
-              name: 'Danger',
-              value: <StatusLabel status="error">{counts.danger}</StatusLabel>,
-            },
-            {
-              name: 'Skipped',
-              value: (
-                <span title="Only counts checks with Severity=ignore. Annotation-based exemptions are not included.">
-                  {counts.skipped}
-                </span>
+              label: 'Resource',
+              getter: ({ resource }: FailureRow) => (
+                <ResourceLink
+                  kind={resource.Kind}
+                  name={resource.Name}
+                  namespace={resource.Namespace}
+                />
               ),
+              sort: ({ resource }: FailureRow) => resource.Name,
             },
+            {
+              label: 'Kind',
+              getter: ({ resource }: FailureRow) => resource.Kind,
+              sort: ({ resource }: FailureRow) => resource.Kind,
+            },
+            {
+              label: 'Check',
+              getter: (row: FailureRow) => getCheckName(row.checkId),
+              sort: (row: FailureRow) => getCheckName(row.checkId),
+            },
+            {
+              label: 'Severity',
+              getter: (row: FailureRow) => <SeverityLabel severity={row.severity} />,
+              sort: (row: FailureRow) => row.severity,
+            },
+            { label: 'Message', getter: (row: FailureRow) => row.message },
           ]}
+          data={failures}
+          emptyMessage="All checks pass."
         />
       </SectionBox>
 
       <SectionBox title="Resources">
         <SimpleTable
           columns={[
-            { label: 'Name', getter: (row: Result) => row.Name },
-            { label: 'Kind', getter: (row: Result) => row.Kind },
             {
-              label: 'Pass',
-              getter: (row: Result) => (
-                <StatusLabel status="success">{getResourceCounts(row).pass}</StatusLabel>
+              label: 'Name',
+              getter: (row: ResourceRow) => (
+                <ResourceLink kind={row.Kind} name={row.Name} namespace={row.Namespace} />
               ),
+              sort: (row: ResourceRow) => row.Name,
             },
             {
-              label: 'Warning',
-              getter: (row: Result) => (
-                <StatusLabel status="warning">{getResourceCounts(row).warning}</StatusLabel>
-              ),
+              label: 'Kind',
+              getter: (row: ResourceRow) => row.Kind,
+              sort: (row: ResourceRow) => row.Kind,
             },
-            {
-              label: 'Danger',
-              getter: (row: Result) => (
-                <StatusLabel status="error">{getResourceCounts(row).danger}</StatusLabel>
-              ),
-            },
+            ...SCORE_COLUMNS,
           ]}
-          data={results}
-          emptyMessage={`No resources found in namespace "${namespace}".`}
+          data={resources}
+          defaultSortingColumn={3}
+          emptyMessage="Polaris ran no checks here."
         />
       </SectionBox>
-    </div>
+    </>
+  );
+}
+
+function NamespacePanel(props: { title: string; onClose: () => void; children: React.ReactNode }) {
+  const { title, onClose, children } = props;
+  const [isMaximized, setIsMaximized] = React.useState(false);
+  return (
+    <Drawer
+      anchor="right"
+      open
+      onClose={onClose}
+      // Headlamp puts its app bar above the default drawer level, where it would cover
+      // the top of the panel.
+      sx={{ zIndex: 'modal' }}
+      PaperProps={{
+        'aria-label': title,
+        sx: { width: isMaximized ? '100vw' : 'min(1000px, 100vw)', p: 2 },
+      }}
+    >
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
+        <Typography variant="h5" component="h2" sx={{ flexGrow: 1, overflowWrap: 'anywhere' }}>
+          {title}
+        </Typography>
+        <ActionButton
+          description={isMaximized ? 'Restore panel size' : 'Maximize panel'}
+          icon={isMaximized ? 'mdi:fullscreen-exit' : 'mdi:fullscreen'}
+          onClick={() => setIsMaximized(!isMaximized)}
+        />
+        <ActionButton description="Close panel" icon="mdi:close" onClick={onClose} />
+      </Box>
+      {children}
+    </Drawer>
   );
 }
 
 export default function NamespacesListView() {
-  const theme = useTheme();
   const location = useLocation();
   const history = useHistory();
   const { data, loading, error } = usePolarisDataContext();
-
-  // Initialize from URL hash
-  const [selectedNamespace, setSelectedNamespace] = useState<string | null>(
-    location.hash.slice(1) || null
+  const groups = React.useMemo(
+    () => (data ? groupByNamespace(data) : new Map<string, Result[]>()),
+    [data]
+  );
+  const rows: NamespaceRow[] = React.useMemo(
+    () => Array.from(groups, ([namespace, results]) => ({ namespace, ...scored(results) })),
+    [groups]
   );
 
-  // Sync drawer state when URL hash changes (browser back/forward)
-  useEffect(() => {
-    const hashNs = location.hash.slice(1);
-    setSelectedNamespace(hashNs || null);
-  }, [location.hash]);
-
-  const openNamespace = (ns: string) => {
-    setSelectedNamespace(ns);
-    history.push(`${location.pathname}#${ns}`);
-  };
-
-  const closeNamespace = () => {
-    setSelectedNamespace(null);
-    history.push(location.pathname);
-  };
-
-  if (loading) {
-    return <Loader title="Loading Polaris audit data..." />;
+  // The URL holds the open namespace, so that it can be linked to and Back closes it.
+  const selected = new URLSearchParams(location.search).get('namespace');
+  function select(namespace: string | null) {
+    const search = namespace ? new URLSearchParams({ namespace }).toString() : '';
+    history.push({ pathname: location.pathname, search });
   }
 
-  if (error) {
-    return (
-      <>
-        <SectionHeader title="Polaris — Namespaces" />
-        <SectionBox title="Error">
-          <NameValueTable
-            rows={[
-              {
-                name: 'Status',
-                value: <StatusLabel status="error">{error}</StatusLabel>,
-              },
-            ]}
-          />
-        </SectionBox>
-      </>
-    );
+  // Depending on the user's settings, Headlamp's links open a details drawer instead of
+  // a page. That drawer is below this panel, so get out of its way.
+  function handlePanelClick(event: React.MouseEvent) {
+    const isLink = event.target instanceof Element && event.target.closest('a') !== null;
+    const isSamePage = history.location.key === location.key;
+    if (isLink && event.defaultPrevented && isSamePage) select(null);
   }
 
-  if (!data) {
-    return (
-      <>
-        <SectionHeader title="Polaris — Namespaces" />
-        <SectionBox title="No Data">
-          <NameValueTable rows={[{ name: 'Status', value: 'No Polaris audit results found.' }]} />
-        </SectionBox>
-      </>
-    );
-  }
-
-  const namespaces = getNamespaces(data);
-  const rows: NamespaceRow[] = namespaces.map(ns => {
-    const results = filterResultsByNamespace(data, ns);
-    const counts = countResultsForItems(results);
-    const score = computeScore(counts);
-    return {
-      namespace: ns,
-      score,
-      pass: counts.pass,
-      warning: counts.warning,
-      danger: counts.danger,
-      skipped: counts.skipped,
-    };
-  });
+  if (loading && !data && !error) return <Loader title="Loading Polaris audit data..." />;
 
   return (
     <>
-      <SectionHeader title="Polaris — Namespaces" />
-      <SectionBox>
-        <SimpleTable
-          columns={[
-            {
-              label: 'Namespace',
-              getter: (row: NamespaceRow) => (
-                <button
-                  onClick={() => openNamespace(row.namespace)}
-                  style={{
-                    border: 'none',
-                    background: 'transparent',
-                    color: theme.palette.primary.main,
-                    cursor: 'pointer',
-                    textDecoration: 'underline',
-                    padding: 0,
-                    font: 'inherit',
-                  }}
-                >
-                  {row.namespace}
-                </button>
-              ),
-            },
-            {
-              label: 'Score',
-              getter: (row: NamespaceRow) => (
-                <StatusLabel status={scoreStatus(row.score)}>{row.score}%</StatusLabel>
-              ),
-            },
-            {
-              label: 'Pass',
-              getter: (row: NamespaceRow) => <StatusLabel status="success">{row.pass}</StatusLabel>,
-            },
-            {
-              label: 'Warning',
-              getter: (row: NamespaceRow) => (
-                <StatusLabel status="warning">{row.warning}</StatusLabel>
-              ),
-            },
-            {
-              label: 'Danger',
-              getter: (row: NamespaceRow) => <StatusLabel status="error">{row.danger}</StatusLabel>,
-            },
-            {
-              label: 'Skipped',
-              getter: (row: NamespaceRow) => String(row.skipped),
-            },
-          ]}
-          data={rows}
-          emptyMessage="No namespaces found in Polaris audit data."
-        />
-      </SectionBox>
+      <AuditHeader title="Polaris — Namespaces" />
+      {error && <AuditError error={error} />}
+      {!data && !error && <NoData />}
+      {data && (
+        <SectionBox>
+          <SimpleTable
+            columns={[
+              {
+                label: 'Namespace',
+                getter: (row: NamespaceRow) => (
+                  <Link component="button" onClick={() => select(row.namespace)}>
+                    {getLabel(row.namespace)}
+                  </Link>
+                ),
+                sort: (row: NamespaceRow) => getLabel(row.namespace),
+              },
+              ...SCORE_COLUMNS,
+            ]}
+            data={rows}
+            defaultSortingColumn={2}
+            emptyMessage="No namespaces found in Polaris audit data."
+          />
+        </SectionBox>
+      )}
 
-      <Drawer anchor="right" open={Boolean(selectedNamespace)} onClose={closeNamespace}>
-        {selectedNamespace && (
-          <NamespaceDetailPanel namespace={selectedNamespace} onClose={closeNamespace} />
-        )}
-      </Drawer>
+      {data && selected && (
+        <NamespacePanel title={`Polaris — ${getLabel(selected)}`} onClose={() => select(null)}>
+          <Box onClick={handlePanelClick}>
+            <NamespaceDetails results={groups.get(selected) ?? []} />
+          </Box>
+        </NamespacePanel>
+      )}
     </>
   );
 }

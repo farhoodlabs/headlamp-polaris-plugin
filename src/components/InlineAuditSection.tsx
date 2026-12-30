@@ -1,185 +1,115 @@
+import { Utils } from '@kinvolk/headlamp-plugin/lib';
 import {
+  Link,
   NameValueTable,
   SectionBox,
   SimpleTable,
-  StatusLabel,
 } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
-import { useTheme } from '@mui/material/styles';
+import Typography from '@mui/material/Typography';
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { getCheckName, getSeverityStatus } from '../api/checkMapping';
-import { computeScore, countResultsForItems } from '../api/polaris';
+import { getCheckName } from '../api/checkNames';
+import { CheckFailure, computeScore, countResults, getFailures } from '../api/polaris';
 import { usePolarisDataContext } from '../api/PolarisDataContext';
+import { AuditError, KubeObject, ResourceLink, ScoreLabel, SeverityLabel } from './common';
 import ExemptionManager from './ExemptionManager';
 
-interface CheckFailure {
-  checkId: string;
-  checkName: string;
-  severity: 'danger' | 'warning';
-  message: string;
+/** Workload kinds that get a Polaris section on their details page. */
+export const SUPPORTED_KINDS = ['Deployment', 'StatefulSet', 'DaemonSet', 'Job', 'CronJob'];
+
+/** Explains why a workload has no results, which is normal for new and owned workloads. */
+function NotAudited({ resource, auditTime }: { resource: KubeObject; auditTime: string }) {
+  const owner = resource.metadata.ownerReferences?.find(o => o.controller);
+  return (
+    <Typography>
+      This {resource.kind} isn&apos;t in the latest Polaris audit, from{' '}
+      {Utils.localeDate(auditTime)}.{' '}
+      {owner ? (
+        <>
+          Polaris reports on its owner instead: {owner.kind}{' '}
+          <ResourceLink
+            kind={owner.kind}
+            name={owner.name}
+            namespace={resource.metadata.namespace}
+          />
+          .
+        </>
+      ) : (
+        'It may have been created after that audit.'
+      )}
+    </Typography>
+  );
 }
 
-interface KubeResource {
-  kind: string;
-  metadata?: {
-    name?: string;
-    namespace?: string;
-    annotations?: Record<string, string>;
-  };
-}
+/** Polaris results for one workload, shown on its details page. */
+export default function InlineAuditSection({ resource }: { resource: KubeObject }) {
+  const { data, error } = usePolarisDataContext();
+  const { kind } = resource;
+  const { name, namespace } = resource.metadata;
 
-interface InlineAuditSectionProps {
-  resource: KubeResource;
-}
-
-/**
- * Inline Polaris audit section for resource detail views
- * Shows a compact summary of Polaris findings for Deployments, StatefulSets, etc.
- */
-export default function InlineAuditSection({ resource }: InlineAuditSectionProps) {
-  const theme = useTheme();
-  const { data, loading } = usePolarisDataContext();
-
-  if (loading || !data) {
-    return null;
+  if (!data) {
+    return error ? (
+      <SectionBox title="Polaris Audit">
+        <AuditError error={error} />
+      </SectionBox>
+    ) : null;
   }
 
-  // Check if this is a supported controller kind
-  const supportedKinds = ['Deployment', 'StatefulSet', 'DaemonSet', 'Job', 'CronJob'];
-  const kind = resource.kind;
-
-  if (!supportedKinds.includes(kind)) {
-    return null;
-  }
-
-  const name = resource.metadata?.name;
-  const namespace = resource.metadata?.namespace;
-
-  if (!name || !namespace) {
-    return null;
-  }
-
-  // Find this workload in Polaris audit data
-  const workloadResult = data.Results.find(
+  const result = data.Results.find(
     r => r.Kind === kind && r.Name === name && r.Namespace === namespace
   );
-
-  if (!workloadResult) {
+  if (!result) {
     return (
       <SectionBox title="Polaris Audit">
-        <NameValueTable
-          rows={[
-            {
-              name: 'Status',
-              value: 'Polaris dashboard not detected — install Polaris to see audit results',
-            },
-          ]}
-        />
+        <NotAudited resource={resource} auditTime={data.AuditTime} />
+        <ExemptionManager resource={resource} failures={[]} />
       </SectionBox>
     );
   }
 
-  // Calculate score and counts
-  const counts = countResultsForItems([workloadResult]);
-  const score = computeScore(counts);
-
-  // Extract failing checks
-  const failures: CheckFailure[] = [];
-
-  // Pod-level checks
-  if (workloadResult.PodResult?.Results) {
-    for (const [checkId, checkResult] of Object.entries(workloadResult.PodResult.Results)) {
-      if (!checkResult.Success && checkResult.Severity !== 'ignore') {
-        failures.push({
-          checkId,
-          checkName: getCheckName(checkId),
-          severity: checkResult.Severity as 'danger' | 'warning',
-          message: checkResult.Message,
-        });
-      }
-    }
-  }
-
-  // Container checks
-  if (workloadResult.PodResult?.ContainerResults) {
-    for (const container of workloadResult.PodResult.ContainerResults) {
-      for (const [checkId, checkResult] of Object.entries(container.Results)) {
-        if (!checkResult.Success && checkResult.Severity !== 'ignore') {
-          // Avoid duplicates
-          if (!failures.some(f => f.checkId === checkId)) {
-            failures.push({
-              checkId,
-              checkName: getCheckName(checkId),
-              severity: checkResult.Severity as 'danger' | 'warning',
-              message: checkResult.Message,
-            });
-          }
-        }
-      }
-    }
-  }
-
-  // Sort by severity
-  failures.sort((a, b) => {
-    if (a.severity === 'danger' && b.severity !== 'danger') return -1;
-    if (a.severity !== 'danger' && b.severity === 'danger') return 1;
-    return 0;
-  });
+  const counts = countResults([result]);
+  const failures = getFailures(result);
 
   return (
     <SectionBox title="Polaris Audit">
       <NameValueTable
         rows={[
-          {
-            name: 'Score',
-            value: (
-              <StatusLabel status={score >= 80 ? 'success' : score >= 50 ? 'warning' : 'error'}>
-                {score}%
-              </StatusLabel>
-            ),
-          },
+          { name: 'Score', value: <ScoreLabel score={computeScore(counts)} /> },
           {
             name: 'Summary',
             value: `${counts.pass} passing, ${counts.warning} warnings, ${counts.danger} dangers`,
+          },
+          {
+            name: 'Full Report',
+            value: (
+              <Link
+                routeName="polaris-namespaces"
+                search={new URLSearchParams({ namespace: result.Namespace }).toString()}
+              >
+                All results in {result.Namespace}
+              </Link>
+            ),
           },
         ]}
       />
 
       {failures.length > 0 && (
-        <>
-          <div style={{ marginTop: '16px', marginBottom: '8px', fontWeight: 600 }}>
-            Failing Checks:
-          </div>
+        <SectionBox title="Failing Checks" headerProps={{ headerStyle: 'subsection' }}>
           <SimpleTable
             columns={[
-              { label: 'Check', getter: (f: CheckFailure) => f.checkName },
+              { label: 'Check', getter: (f: CheckFailure) => getCheckName(f.checkId) },
               {
                 label: 'Severity',
-                getter: (f: CheckFailure) => (
-                  <StatusLabel status={getSeverityStatus(f.severity)}>{f.severity}</StatusLabel>
-                ),
+                getter: (f: CheckFailure) => <SeverityLabel severity={f.severity} />,
               },
+              { label: 'Containers', getter: (f: CheckFailure) => f.containers.join(', ') || '—' },
               { label: 'Message', getter: (f: CheckFailure) => f.message },
             ]}
             data={failures}
           />
-        </>
+        </SectionBox>
       )}
 
-      <div style={{ marginTop: '16px' }}>
-        <Link to={`/polaris/namespaces#${namespace}`} style={{ color: theme.palette.primary.main }}>
-          View Full Report →
-        </Link>
-      </div>
-
-      <div style={{ marginTop: '16px' }}>
-        <ExemptionManager
-          workloadResult={workloadResult}
-          namespace={namespace}
-          kind={kind}
-          name={name}
-        />
-      </div>
+      <ExemptionManager resource={resource} failures={failures} />
     </SectionBox>
   );
 }

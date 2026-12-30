@@ -1,94 +1,77 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
-
-// Mock Headlamp lib
-vi.mock('@kinvolk/headlamp-plugin/lib', () => ({
-  ApiProxy: { request: vi.fn() },
-}));
-
-vi.mock('@mui/material/styles', () => ({
-  useTheme: () => ({
-    palette: {
-      primary: { main: '#1976d2', contrastText: '#fff' },
-      text: { primary: '#000', secondary: '#666' },
-      action: { disabledBackground: '#e0e0e0', disabled: '#9e9e9e' },
-      divider: '#e0e0e0',
-      background: { paper: '#fff' },
-    },
-  }),
-}));
-
-// Mock Headlamp CommonComponents
-vi.mock('@kinvolk/headlamp-plugin/lib/CommonComponents', () => ({
-  SectionBox: ({ title, children }: { title?: string; children?: React.ReactNode }) => (
-    <div data-testid="section-box" data-title={title}>
-      {children}
-    </div>
-  ),
-  NameValueTable: ({ rows }: { rows: Array<{ name: string; value: React.ReactNode }> }) => (
-    <div data-testid="name-value-table">
-      {rows.map(row => (
-        <div key={row.name}>
-          <span>{row.name}</span>
-          <span>{row.value}</span>
-        </div>
-      ))}
-    </div>
-  ),
-}));
-
+import { beforeEach, expect, it, vi } from 'vitest';
+import { PolarisSettings as Settings } from '../api/settings';
+import { headlamp, request } from '../testing/headlamp';
+import { resetPolaris } from '../testing/render';
 import PolarisSettings from './PolarisSettings';
 
-describe('PolarisSettings', () => {
-  it('renders with interval from props.data', () => {
-    render(<PolarisSettings data={{ refreshInterval: 60 }} />);
+vi.mock('@kinvolk/headlamp-plugin/lib', async () => (await import('../testing/headlamp')).lib);
+vi.mock(
+  '@kinvolk/headlamp-plugin/lib/CommonComponents',
+  async () => (await import('../testing/headlamp')).commonComponents
+);
 
-    const select = screen.getByRole('combobox');
-    expect(select).toHaveValue('60');
+beforeEach(resetPolaris);
+
+/** Holds the unsaved values, like Headlamp's settings page. */
+function SettingsPage({
+  initial,
+  onChange,
+}: {
+  initial?: Settings;
+  onChange?: (s: Settings) => void;
+}) {
+  const [data, setData] = React.useState(initial);
+  return (
+    <PolarisSettings
+      data={data}
+      onDataChange={values => {
+        setData(values);
+        onChange?.(values);
+      }}
+    />
+  );
+}
+const urlField = () => screen.getByRole('textbox', { name: 'Dashboard URL' });
+
+it('hands changes to Headlamp and stores nothing itself', async () => {
+  const onChange = vi.fn();
+  render(<SettingsPage initial={{ refreshInterval: 600 }} onChange={onChange} />);
+  await userEvent.clear(urlField());
+  await userEvent.type(urlField(), '/x');
+  expect(onChange).toHaveBeenLastCalledWith({ refreshInterval: 600, dashboardUrl: '/x' });
+  await userEvent.click(screen.getByRole('combobox'));
+  await userEvent.click(screen.getByRole('option', { name: '1 minute' }));
+  expect(onChange).toHaveBeenLastCalledWith({ refreshInterval: 60, dashboardUrl: '/x' });
+  expect(localStorage.length).toBe(0);
+});
+
+it('flags a URL that cannot be used', async () => {
+  render(<SettingsPage initial={{ dashboardUrl: 'javascript:alert(1)' }} />);
+  expect(urlField().getAttribute('aria-invalid')).toBe('true');
+  expect(screen.getByRole('button', { name: 'Test Connection' })).toHaveProperty('disabled', true);
+  await userEvent.clear(urlField());
+  expect(urlField().getAttribute('aria-invalid')).toBe('false');
+});
+
+it('tests the URL on the form, before it is saved, in a chosen cluster', async () => {
+  headlamp.clusters = ['main', 'other'];
+  render(<SettingsPage initial={{ dashboardUrl: '/unsaved' }} />);
+  await userEvent.click(screen.getByRole('combobox', { name: 'Cluster to test' }));
+  await userEvent.click(screen.getByRole('option', { name: 'other' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Test Connection' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('Connected to other');
+  expect(request).toHaveBeenCalledWith('/unsaved/results.json', {
+    method: 'GET',
+    cluster: 'other',
   });
+});
 
-  it('falls back to getRefreshInterval when no prop data', () => {
-    // Default is 300 (5 minutes)
-    render(<PolarisSettings />);
-
-    const select = screen.getByRole('combobox');
-    expect(select).toHaveValue('300');
-  });
-
-  it('renders all interval options', () => {
-    render(<PolarisSettings />);
-
-    const options = screen.getAllByRole('option');
-    expect(options).toHaveLength(4);
-    expect(options[0]).toHaveTextContent('1 minute');
-    expect(options[1]).toHaveTextContent('5 minutes');
-    expect(options[2]).toHaveTextContent('10 minutes');
-    expect(options[3]).toHaveTextContent('30 minutes');
-  });
-
-  it('calls setRefreshInterval and onDataChange when selection changes', async () => {
-    const onDataChange = vi.fn();
-    render(<PolarisSettings data={{ refreshInterval: 300 }} onDataChange={onDataChange} />);
-
-    const select = screen.getByRole('combobox');
-    await userEvent.selectOptions(select, '1800');
-
-    // Check localStorage was updated
-    expect(localStorage.getItem('polaris-plugin-refresh-interval')).toBe('1800');
-
-    // Check callback was called with merged data
-    expect(onDataChange).toHaveBeenCalledWith({ refreshInterval: 1800 });
-  });
-
-  it('works without onDataChange callback', async () => {
-    render(<PolarisSettings data={{ refreshInterval: 300 }} />);
-
-    const select = screen.getByRole('combobox');
-    // Should not throw even without onDataChange
-    await userEvent.selectOptions(select, '60');
-
-    expect(localStorage.getItem('polaris-plugin-refresh-interval')).toBe('60');
-  });
+it('shows why a test failed', async () => {
+  request.mockRejectedValue(Object.assign(new Error('x'), { status: 403 }));
+  render(<SettingsPage />);
+  await userEvent.click(screen.getByRole('button', { name: 'Test Connection' }));
+  expect((await screen.findByRole('alert')).textContent).toContain('Access denied (403)');
 });

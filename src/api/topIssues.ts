@@ -1,81 +1,25 @@
-import { getCheckCategory, getCheckName } from './checkMapping';
-import { AuditData } from './polaris';
+import { AuditData, bySeverity, getFailures } from './polaris';
 
 export interface TopIssue {
   checkId: string;
-  checkName: string;
-  category: 'Security' | 'Efficiency' | 'Reliability';
+  category: string;
   severity: 'danger' | 'warning';
-  count: number;
+  /** Number of resources that fail the check */
+  resources: number;
 }
 
-/**
- * Extract the most common failing checks across the cluster
- * Returns top 10 issues sorted by severity then count
- */
+/** Returns the ten most common failed checks, dangers first. */
 export function getTopIssues(data: AuditData): TopIssue[] {
-  const issueCounts = new Map<string, { severity: 'danger' | 'warning'; count: number }>();
-
-  // Aggregate all failing checks
+  const issues = new Map<string, TopIssue>();
   for (const result of data.Results) {
-    // Pod-level checks
-    if (result.PodResult?.Results) {
-      for (const [checkId, checkResult] of Object.entries(result.PodResult.Results)) {
-        if (!checkResult.Success && checkResult.Severity !== 'ignore') {
-          const existing = issueCounts.get(checkId);
-          issueCounts.set(checkId, {
-            severity: checkResult.Severity as 'danger' | 'warning',
-            count: (existing?.count || 0) + 1,
-          });
-        }
-      }
-    }
-
-    // Container-level checks
-    if (result.PodResult?.ContainerResults) {
-      for (const container of result.PodResult.ContainerResults) {
-        for (const [checkId, checkResult] of Object.entries(container.Results)) {
-          if (!checkResult.Success && checkResult.Severity !== 'ignore') {
-            const existing = issueCounts.get(checkId);
-            issueCounts.set(checkId, {
-              severity: checkResult.Severity as 'danger' | 'warning',
-              count: (existing?.count || 0) + 1,
-            });
-          }
-        }
-      }
-    }
-
-    // Controller-level checks (if any)
-    if (result.Results) {
-      for (const [checkId, checkResult] of Object.entries(result.Results)) {
-        if (!checkResult.Success && checkResult.Severity !== 'ignore') {
-          const existing = issueCounts.get(checkId);
-          issueCounts.set(checkId, {
-            severity: checkResult.Severity as 'danger' | 'warning',
-            count: (existing?.count || 0) + 1,
-          });
-        }
-      }
+    // One entry per check, so a resource counts once however many containers fail.
+    for (const { checkId, category, severity } of getFailures(result)) {
+      const issue = issues.get(checkId) ?? { checkId, category, severity, resources: 0 };
+      issue.resources++;
+      issues.set(checkId, issue);
     }
   }
-
-  // Convert to array and format
-  const issues: TopIssue[] = Array.from(issueCounts.entries()).map(([checkId, data]) => ({
-    checkId,
-    checkName: getCheckName(checkId),
-    category: getCheckCategory(checkId),
-    severity: data.severity,
-    count: data.count,
-  }));
-
-  // Sort by severity (danger first) then by count (descending)
-  issues.sort((a, b) => {
-    if (a.severity === 'danger' && b.severity !== 'danger') return -1;
-    if (a.severity !== 'danger' && b.severity === 'danger') return 1;
-    return b.count - a.count;
-  });
-
-  // Return top 10
-  return issues.slice(0, 10);
+  return Array.from(issues.values())
+    .sort((a, b) => bySeverity(a, b) || b.resources - a.resources)
+    .slice(0, 10);
 }

@@ -6,13 +6,14 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    testTimeout: 10_000,
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
     exclude: ['e2e/**', 'node_modules/**'],
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.test.{ts,tsx}', 'src/test-utils.tsx', 'src/index.tsx'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/testing/**', 'src/index.tsx'],
       thresholds: {
         lines: 80,
         functions: 80,

@@ -1,9 +1,9 @@
 import '@testing-library/jest-dom';
 
-// Node 22+ ships a minimal built-in `localStorage` global (property-bag only,
-// no getItem/setItem/removeItem/clear) that shadows jsdom's Web Storage
-// implementation. Provide a spec-compliant shim so code under test works.
-if (typeof localStorage !== 'undefined' && typeof localStorage.getItem !== 'function') {
+// Newer versions of Node define their own `localStorage` global, which hides the one
+// from jsdom. It is undefined (Node 25+) or lacks its methods (some older versions)
+// unless Node is started with a storage file, so replace it whenever it can't be used.
+if (typeof globalThis.localStorage?.getItem !== 'function') {
   const store = new Map<string, string>();
 
   const storage = {
