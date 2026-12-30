@@ -1,7 +1,7 @@
 # Headlamp Polaris Plugin
 
 [![Artifact Hub](https://img.shields.io/endpoint?url=https://artifacthub.io/badge/repository/headlamp-polaris)](https://artifacthub.io/packages/headlamp/headlamp-polaris/headlamp-polaris)
-[![CI](https://github.com/privilegedescalation/headlamp-polaris-plugin/actions/workflows/ci.yaml/badge.svg)](https://github.com/privilegedescalation/headlamp-polaris-plugin/actions/workflows/ci.yaml)
+[![CI](https://github.com/farhoodlabs/headlamp-polaris-plugin/actions/workflows/ci.yaml/badge.svg)](https://github.com/farhoodlabs/headlamp-polaris-plugin/actions/workflows/ci.yaml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 Shows [Fairwinds Polaris](https://polaris.docs.fairwinds.com/) audit results in [Headlamp](https://headlamp.dev/).

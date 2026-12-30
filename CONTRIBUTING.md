@@ -7,7 +7,7 @@ Bug reports and pull requests are welcome. For larger changes, please open an is
 You need Node.js 22 (see `.nvmrc`) and [pnpm](https://pnpm.io/). With Corepack, `corepack enable` installs the right version of pnpm.
 
 ```bash
-git clone https://github.com/privilegedescalation/headlamp-polaris-plugin.git
+git clone https://github.com/farhoodlabs/headlamp-polaris-plugin.git
 cd headlamp-polaris-plugin
 pnpm install
 pnpm start
@@ -52,8 +52,8 @@ Work on a branch, and use [Conventional Commits](https://www.conventionalcommits
 Versions follow [Semantic Versioning](https://semver.org/).
 
 1. In [CHANGELOG.md](CHANGELOG.md), rename `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD`, add a new empty `## [Unreleased]` above it, and merge that into `main`.
-2. Run the [Release workflow](https://github.com/privilegedescalation/headlamp-polaris-plugin/actions/workflows/release.yaml) from `main` with the version. It sets the version everywhere, tests, tags, publishes the archive, and opens a pull request with the new Artifact Hub metadata.
+2. Run the [Release workflow](https://github.com/farhoodlabs/headlamp-polaris-plugin/actions/workflows/release.yaml) from `main` with the version. It sets the version everywhere, tests, tags, publishes the archive, and opens a pull request with the new Artifact Hub metadata.
 3. Merge that pull request. Artifact Hub reads `main` about every 30 minutes, so the version can't be installed before this.
-4. The [ArtifactHub listing workflow](https://github.com/privilegedescalation/headlamp-polaris-plugin/actions/workflows/artifacthub-listing.yaml) then waits for the new version and installs it the way Headlamp does. If it fails, users can't install the release.
+4. The [ArtifactHub listing workflow](https://github.com/farhoodlabs/headlamp-polaris-plugin/actions/workflows/artifacthub-listing.yaml) then waits for the new version and installs it the way Headlamp does. If it fails, users can't install the release.
 
 Never change a published version or move its tag. Artifact Hub and Headlamp compare checksums, so the installation would fail. Release a new version instead.

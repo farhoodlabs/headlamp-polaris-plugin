@@ -20,7 +20,7 @@ Recent versions of the chart also accept the same list under `pluginsManager.con
 
 ## Install by hand
 
-For a Headlamp without access to Artifact Hub, download the archive of a [release](https://github.com/privilegedescalation/headlamp-polaris-plugin/releases) and extract it into Headlamp's plugin directory, which is `/headlamp/plugins` in the container:
+For a Headlamp without access to Artifact Hub, download the archive of a [release](https://github.com/farhoodlabs/headlamp-polaris-plugin/releases) and extract it into Headlamp's plugin directory, which is `/headlamp/plugins` in the container:
 
 ```bash
 tar xzf headlamp-polaris-<version>.tar.gz -C /headlamp/plugins
