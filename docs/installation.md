@@ -11,10 +11,11 @@ pluginsManager:
     plugins:
       - name: headlamp-polaris
         source: https://artifacthub.io/packages/headlamp/headlamp-polaris/headlamp-polaris
-        version: 1.0.1
 ```
 
-Set `version` to a version from the [changelog](../CHANGELOG.md). `enabled` is `false` by default. Without it, the chart ignores the rest without an error.
+Don't add a `version`. Artifact Hub lists only the latest release of this plugin, so a pinned version can't be installed any more once the next one is out. Headlamp gets the latest release each time it starts.
+
+`enabled` is `false` by default. Without it, the chart ignores the rest without an error.
 
 Recent versions of the chart also accept the same list under `pluginsManager.config`.
 

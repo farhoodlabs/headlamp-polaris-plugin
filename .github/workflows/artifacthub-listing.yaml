@@ -34,7 +34,10 @@ jobs:
       - name: Listing matches git
         run: node scripts/check-artifacthub-listing.mjs --wait ${{ github.event_name == 'push' && 90 || 0 }}
 
+      # The installer that the Headlamp Helm chart runs, with its own dependencies.
+      # The copy in node_modules has a newer tar that it doesn't support.
       - name: Headlamp can install it
+        working-directory: ${{ runner.temp }}
         run: |
-          pnpm exec headlamp-plugin install https://artifacthub.io/packages/headlamp/headlamp-polaris/headlamp-polaris
-          pnpm exec headlamp-plugin list | tee /dev/stderr | grep -q headlamp-polaris
+          npx --yes @headlamp-k8s/pluginctl@0.2.0 install https://artifacthub.io/packages/headlamp/headlamp-polaris/headlamp-polaris
+          npx --yes @headlamp-k8s/pluginctl@0.2.0 list | tee /dev/stderr | grep -q headlamp-polaris
