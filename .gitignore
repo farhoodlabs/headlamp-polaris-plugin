@@ -6,4 +6,8 @@ dist/
 .env.local
 .eslintcache
 package-lock.json
+<<<<<<< HEAD
 .claude/settings.local.json
+=======
+coverage/
+>>>>>>> origin/fix/p0-release-and-audit

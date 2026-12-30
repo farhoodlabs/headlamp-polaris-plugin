@@ -1,0 +1,40 @@
+name: ArtifactHub listing
+
+# Checks what users actually get: that the live listing matches git, and that
+# Headlamp's own installer accepts it.
+
+on:
+  push:
+    branches: [main]
+    paths: [artifacthub-pkg.yml]
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: artifacthub-listing
+  cancel-in-progress: true
+
+jobs:
+  listing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Listing matches git
+        run: node scripts/check-artifacthub-listing.mjs --wait ${{ github.event_name == 'push' && 90 || 0 }}
+
+      - name: Headlamp can install it
+        run: |
+          pnpm exec headlamp-plugin install https://artifacthub.io/packages/headlamp/headlamp-polaris/headlamp-polaris
+          pnpm exec headlamp-plugin list | tee /dev/stderr | grep -q headlamp-polaris
