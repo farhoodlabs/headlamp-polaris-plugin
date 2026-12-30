@@ -52,7 +52,9 @@ test('namespace panel has a visible title and buttons that can be clicked', asyn
   await page.goto('/c/main/polaris/namespaces');
   await page.getByRole('button', { name: 'shop', exact: true }).click();
   const panel = getPanel(page, 'shop');
-  await expect(panel.getByRole('cell', { name: 'Topology Spread Constraint' })).toBeVisible();
+  await expect(
+    panel.getByRole('cell', { name: 'Topology Spread Constraint', exact: true })
+  ).toBeVisible();
   // A click fails if something else, such as the app bar, covers the button.
   await panel.getByRole('button', { name: 'Maximize panel' }).click();
   await panel.getByRole('button', { name: 'Close panel' }).click();
@@ -97,7 +99,7 @@ test('every link on the Polaris pages leads to a page', async ({ page }) => {
 test('workload page lists failures and links to the namespace', async ({ page }) => {
   await page.goto(WEB);
   for (const check of ['Run as Root', 'Deployment Replicas', 'Topology Spread Constraint'])
-    await expect(page.getByRole('cell', { name: check })).toBeVisible();
+    await expect(page.getByRole('cell', { name: check, exact: true })).toBeVisible();
   await expect(page.getByRole('cell', { name: 'app, proxy' })).toBeVisible();
   await page.getByRole('link', { name: 'All results in shop' }).click();
   await expect(getPanel(page, 'shop')).toBeVisible();
@@ -130,21 +132,25 @@ test('exemptions can be added and removed', async ({ page }) => {
 
 test('settings apply on Save, not while typing', async ({ page }) => {
   const custom = '/api/v1/namespaces/polaris/services/http:other:80/proxy/';
+  const field = page.getByRole('textbox', { name: 'Dashboard URL' });
+  // Headlamp writes saved settings to localStorage after half a second.
+  const getStored = () => page.evaluate(() => localStorage.getItem('pluginConfigs') ?? '');
+
   await page.goto('/settings/plugins');
   await page.getByRole('link', { name: 'headlamp-polaris' }).click();
-  const field = page.getByRole('textbox', { name: 'Dashboard URL' });
-
   await page.getByRole('button', { name: 'Test Connection' }).click();
   await expect(page.getByText(/^Connected to main/)).toBeVisible();
 
   await field.fill(custom);
-  await page.goto('/c/main/polaris');
-  await expect(getBadge(page)).toBeVisible();
-
-  await page.goto('/settings/plugins');
+  await page.waitForTimeout(1000);
+  expect(await getStored()).not.toContain(custom);
+  await page.getByRole('button', { name: 'Cancel' }).click();
   await page.getByRole('link', { name: 'headlamp-polaris' }).click();
+  await expect(field).not.toHaveValue(custom);
+
   await field.fill(custom);
   await page.getByRole('button', { name: 'Save' }).click();
+  await expect.poll(getStored).toContain(custom);
   await page.goto('/c/main/polaris');
   await expect(page.getByText(/not reachable \(404\)/)).toBeVisible();
 });
