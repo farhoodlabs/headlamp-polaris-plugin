@@ -9,8 +9,13 @@ Versions that are not listed here are on the [releases page](https://github.com/
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-30
+
 ### Fixed
 - Explain how to retry after a Headlamp service proxy request returns Unauthorized (401).
+
+### Security
+- Remove an unused browser polyfill that pulled elliptic into the development toolchain.
 
 ## [1.2.0] - 2026-12-30
 
