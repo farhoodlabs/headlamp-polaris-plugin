@@ -9,6 +9,8 @@ const mounts = [
   `${__dirname}/e2e/kubeconfig.yaml:/kubeconfig.yaml:ro`,
 ];
 
+const baseURL = 'http://localhost:4466';
+
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.e2e.ts',
@@ -18,7 +20,17 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: 'list',
   use: {
-    baseURL: 'http://localhost:4466',
+    baseURL,
+    // Newer versions of Headlamp cover the page with a welcome dialog on the first visit.
+    storageState: {
+      cookies: [],
+      origins: [
+        {
+          origin: baseURL,
+          localStorage: [{ name: 'headlamp.welcome.dismissed', value: 'true' }],
+        },
+      ],
+    },
     viewport: { width: 1280, height: 800 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
@@ -35,7 +47,7 @@ export default defineConfig({
         ...mounts.map(mount => `-v "${mount}"`),
         `ghcr.io/headlamp-k8s/headlamp:${version} -kubeconfig /kubeconfig.yaml`,
       ].join(' '),
-      url: 'http://localhost:4466/plugins',
+      url: `${baseURL}/plugins`,
       timeout: 120_000,
       stdout: 'pipe',
       gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
