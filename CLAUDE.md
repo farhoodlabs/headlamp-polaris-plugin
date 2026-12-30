@@ -24,6 +24,7 @@ pnpm run format                           # Prettier write
 pnpm run format:check                     # Prettier check
 pnpm test                                 # vitest run
 pnpm run test:watch                       # vitest watch mode
+pnpm run test:e2e                         # test the build in a Headlamp container
 pnpm vitest run src/api/polaris.test.ts   # run a single test file
 ```
 
@@ -89,5 +90,7 @@ vi.mock(
   async () => (await import('../testing/headlamp')).commonComponents
 );
 ```
+
+`e2e/` runs the built plugin in a Headlamp container (`pnpm run build && pnpm run test:e2e`, needs Docker). `fake-kubernetes.mjs` plays the cluster and serves the same fixture. CI runs it on the oldest supported and a recent version of Headlamp.
 
 `src/testing/render.tsx` has `renderWithPolaris`, `resetPolaris` and the `audit` fixture. The fixture is invented: never commit results from a real cluster, because this repository is public.

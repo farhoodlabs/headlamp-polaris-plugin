@@ -1,0 +1,44 @@
+import { defineConfig } from '@playwright/test';
+
+// Runs the built plugin in a Headlamp container, connected to a fake Kubernetes API.
+// Build the plugin first. HEADLAMP_VERSION selects the version of Headlamp.
+const version = process.env.HEADLAMP_VERSION ?? 'v0.47.0';
+const mounts = [
+  `${__dirname}/dist/main.js:/headlamp/plugins/headlamp-polaris/main.js:ro`,
+  `${__dirname}/package.json:/headlamp/plugins/headlamp-polaris/package.json:ro`,
+  `${__dirname}/e2e/kubeconfig.yaml:/kubeconfig.yaml:ro`,
+];
+
+export default defineConfig({
+  testDir: 'e2e',
+  testMatch: '*.e2e.ts',
+  // The tests share one fake cluster.
+  workers: 1,
+  timeout: 45_000,
+  expect: { timeout: 15_000 },
+  reporter: 'list',
+  use: {
+    baseURL: 'http://localhost:4466',
+    viewport: { width: 1280, height: 800 },
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+  },
+  webServer: [
+    {
+      command: 'node e2e/fake-kubernetes.mjs',
+      url: 'http://localhost:8765/version',
+    },
+    {
+      command: [
+        'docker run --rm --name headlamp-polaris-e2e -p 4466:4466',
+        '--add-host host.docker.internal:host-gateway',
+        ...mounts.map(mount => `-v "${mount}"`),
+        `ghcr.io/headlamp-k8s/headlamp:${version} -kubeconfig /kubeconfig.yaml`,
+      ].join(' '),
+      url: 'http://localhost:4466/plugins',
+      timeout: 120_000,
+      stdout: 'pipe',
+      gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
+    },
+  ],
+});

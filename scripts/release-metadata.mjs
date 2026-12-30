@@ -80,7 +80,9 @@ export function validate(pkg, packageJson, changelog) {
     // Reported below as a host that is not allowed.
   }
   if (!ALLOWED_HOSTS.includes(host)) {
-    errors.push(`${URL_KEY}: Headlamp only installs from ${ALLOWED_HOSTS.join(', ')}, got "${url}"`);
+    errors.push(
+      `${URL_KEY}: Headlamp only installs from ${ALLOWED_HOSTS.join(', ')}, got "${url}"`
+    );
   }
   if (!url.endsWith(`/v${version}/${pkg.name}-${version}.tar.gz`)) {
     errors.push(`${URL_KEY}: "${url}" is not the ${version} archive`);
@@ -134,7 +136,9 @@ function main([command, arg]) {
     if (!section) fail(`CHANGELOG.md: no section for ${arg}`);
     console.log(section.body);
   } else {
-    fail('usage: release-metadata.mjs check | prepare <version> | checksum <sha256> | notes <version>');
+    fail(
+      'usage: release-metadata.mjs check | prepare <version> | checksum <sha256> | notes <version>'
+    );
   }
 }
 
