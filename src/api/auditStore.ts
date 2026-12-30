@@ -33,8 +33,8 @@ const IDLE: AuditState = { data: null, loading: false, error: null };
 
 /**
  * One entry per cluster and URL, shared by everything the plugin renders. Headlamp
- * mounts the app bar badge, pages and detail sections in separate React trees, so a
- * context can't share the audit between them, and it can be several megabytes.
+ * mounts pages and detail sections in separate React trees. Sharing the audit
+ * here avoids downloading several megabytes for each provider.
  */
 const entries = new Map<string, Entry>();
 

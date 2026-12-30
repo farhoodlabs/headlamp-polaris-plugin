@@ -35,9 +35,6 @@ importers:
       '@headlamp-k8s/eslint-config':
         specifier: ^0.6.0
         version: 0.6.0(@typescript-eslint/eslint-plugin@8.79.0(@typescript-eslint/parser@8.79.0(eslint@8.57.1)(typescript@5.6.3))(eslint@8.57.1)(typescript@5.6.3))(eslint-config-prettier@9.1.2(eslint@8.57.1))(eslint-plugin-import@2.32.0(@typescript-eslint/parser@8.79.0(eslint@8.57.1)(typescript@5.6.3))(eslint@8.57.1))(eslint-plugin-jsx-a11y@6.10.2(eslint@8.57.1))(eslint-plugin-react-hooks@4.6.2(eslint@8.57.1))(eslint-plugin-react@7.35.0(eslint@8.57.1))(eslint-plugin-simple-import-sort@12.1.1(eslint@8.57.1))(eslint-plugin-unused-imports@4.4.1(@typescript-eslint/eslint-plugin@8.79.0(@typescript-eslint/parser@8.79.0(eslint@8.57.1)(typescript@5.6.3))(eslint@8.57.1)(typescript@5.6.3))(eslint@8.57.1))(eslint@8.57.1)
-      '@iconify/react':
-        specifier: ^3.2.1
-        version: 3.2.2(react@18.3.1)
       '@kinvolk/headlamp-plugin':
         specifier: ^0.14.0
         version: 0.14.0(@typescript-eslint/parser@8.79.0(eslint@8.57.1)(typescript@5.6.3))(@vitest/coverage-v8@4.1.12)(csstype@3.2.4)(immer@11.2.26)(openapi-types@13.1.1)(redux@5.0.1)(rollup@4.71.1)(terser@5.51.4)(webpack@5.114.5)

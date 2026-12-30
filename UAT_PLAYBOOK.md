@@ -32,7 +32,7 @@ Use the candidate commit from the pull request. Record the commit, Headlamp vers
 ## Read-only functional checks
 
 - In Settings → Plugins confirm the loaded version and publisher. Open the plugin settings, use Test Connection for the intended cluster and cancel without saving.
-- Check the badge opens Overview. Compare the score and audit age with the report. For missing coverage or a failed refresh expect no badge and review the report state.
+- Confirm that the Headlamp top bar has no Polaris badge. Open Polaris → Overview from the sidebar and compare the score and audit age with the report. Review the report state for missing coverage or a failed refresh.
 - Open Namespaces, select a namespace, maximize the dialog and close it with Escape. Verify Back, bookmark navigation and any existing query filters.
 - Open an audited workload and follow its report link. Verify cluster and namespace consistency. Inspect exemptions without changing them.
 

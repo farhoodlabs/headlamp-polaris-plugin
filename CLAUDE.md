@@ -34,7 +34,7 @@ All tests and `tsc` must pass before committing.
 
 ```
 src/
-├── index.tsx                     # Plugin entry: registers routes, sidebar, details section, badge and settings
+├── index.tsx                     # Plugin entry: registers routes, sidebar, details section and settings
 ├── api/
 │   ├── polaris.ts                # results.json types and pure helpers: counts, score, failures, grouping
 │   ├── auditStore.ts             # Shared audit cache per cluster and URL: download, refresh, error messages
@@ -49,7 +49,6 @@ src/
 │   ├── NamespacesListView.tsx    # Namespaces page and its panel (`?namespace=<name>`)
 │   ├── InlineAuditSection.tsx    # Section on Deployment/StatefulSet/DaemonSet/Job/CronJob pages
 │   ├── ExemptionManager.tsx      # Lists, adds and removes exemptions
-│   ├── AppBarScoreBadge.tsx      # Cluster score in the app bar
 │   └── PolarisSettings.tsx       # Plugin settings page
 └── testing/                      # Test doubles for Headlamp, render helpers, invented audit fixture
 ```

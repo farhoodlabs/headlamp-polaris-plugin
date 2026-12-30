@@ -25,8 +25,8 @@ test.beforeEach(async ({ page }) => {
 test('overview shows the score and every segment, with one download', async ({ page }) => {
   await page.goto('/c/main/polaris');
   await expect(page.getByRole('heading', { name: 'Polaris — Overview' })).toBeVisible();
-  await expect(getBadge(page)).toHaveText('Polaris: 57%');
   await expect(page.getByText('57%', { exact: true })).toBeVisible();
+  await expect(getBadge(page)).toHaveCount(0);
 
   const segments = page.getByRole('img', { name: 'Pass: 6, Warning: 3, Danger: 3' }).locator('> *');
   await expect(segments).toHaveCount(3);
@@ -39,13 +39,11 @@ test('overview shows the score and every segment, with one download', async ({ p
   expect(await getRequests(page, 'GET', 'results.json')).toHaveLength(1);
 });
 
-test('badge opens the overview, and is hidden outside a cluster', async ({ page }) => {
+test('a cluster page without a Polaris report has no badge or audit request', async ({ page }) => {
   await page.goto('/c/main/namespaces');
-  await getBadge(page).click();
-  await expect(page).toHaveURL(/\/c\/main\/polaris$/);
-  await page.goto('/settings/general');
-  await expect(page.getByText('Theme').first()).toBeVisible();
+  await expect(page.locator('main').getByText('shop', { exact: true }).first()).toBeVisible();
   await expect(getBadge(page)).toHaveCount(0);
+  expect(await getRequests(page, 'GET', 'results.json')).toHaveLength(0);
 });
 
 test('namespace panel has a visible title and buttons that can be clicked', async ({ page }) => {

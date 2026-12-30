@@ -11,7 +11,6 @@ Shows [Fairwinds Polaris](https://polaris.docs.fairwinds.com/) audit results in 
 - **Overview page:** the cluster score, the split between passing and failing checks, and the ten most serious and common issues.
 - **Namespaces page:** the score of every namespace, and of cluster-scoped resources. Open one to see which checks fail on which resource, and why.
 - **Polaris section on workloads:** results for the Deployment, StatefulSet, DaemonSet, Job or CronJob you are looking at. Users who may patch the workload can also add and remove exemptions.
-- **Score in the app bar:** always for the current cluster.
 
 Scores are the same as in the Polaris dashboard.
 

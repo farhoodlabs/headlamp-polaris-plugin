@@ -1,6 +1,5 @@
 import * as HeadlampLib from '@kinvolk/headlamp-plugin/lib';
 import {
-  registerAppBarAction,
   registerDetailsViewSection,
   registerPluginSettings,
   registerRoute,
@@ -12,7 +11,6 @@ import React from 'react';
 import { Translate, usePolarisTranslation } from './api/i18n';
 import { PolarisDataProvider } from './api/PolarisDataContext';
 import { PLUGIN_NAME } from './api/settings';
-import AppBarScoreBadge from './components/AppBarScoreBadge';
 import DashboardView from './components/DashboardView';
 import InlineAuditSection, { SUPPORTED_KINDS } from './components/InlineAuditSection';
 import NamespacesListView from './components/NamespacesListView';
@@ -153,12 +151,3 @@ registerDetailsViewSection(({ resource }) => {
     </PolarisErrorBoundary>
   );
 });
-
-// Register app bar score badge
-registerAppBarAction(() => (
-  <PolarisErrorBoundary>
-    <PolarisDataProvider>
-      <AppBarScoreBadge />
-    </PolarisDataProvider>
-  </PolarisErrorBoundary>
-));
