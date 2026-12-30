@@ -1,278 +1,163 @@
-import { render, screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import { makeAuditData, makeResult } from '../test-utils';
-
-// Mock Headlamp lib
-vi.mock('@kinvolk/headlamp-plugin/lib', () => ({
-  ApiProxy: { request: vi.fn() },
-}));
-
-vi.mock('@mui/material/styles', () => ({
-  useTheme: () => ({
-    palette: {
-      primary: { main: '#1976d2' },
-      text: { primary: '#000', secondary: '#666' },
-      action: { disabledBackground: '#e0e0e0', disabled: '#9e9e9e' },
-      divider: '#e0e0e0',
-      error: { main: '#f44336', contrastText: '#fff' },
-      success: { main: '#4caf50' },
-      warning: { main: '#ff9800' },
-    },
-  }),
-}));
-
-// Mock react-router-dom
-vi.mock('react-router-dom', () => ({
-  Link: ({ to, children, style }: { to: string; children: React.ReactNode; style?: object }) => (
-    <a href={to} style={style}>
-      {children}
-    </a>
-  ),
-}));
-
-// Mock Headlamp CommonComponents
-vi.mock('@kinvolk/headlamp-plugin/lib/CommonComponents', () => ({
-  SectionBox: ({ title, children }: { title?: string; children?: React.ReactNode }) => (
-    <div data-testid="section-box" data-title={title}>
-      {children}
-    </div>
-  ),
-  StatusLabel: ({ status, children }: { status: string; children?: React.ReactNode }) => (
-    <span data-testid="status-label" data-status={status}>
-      {children}
-    </span>
-  ),
-  NameValueTable: ({ rows }: { rows: Array<{ name: string; value: React.ReactNode }> }) => (
-    <table data-testid="name-value-table">
-      <tbody>
-        {rows.map(row => (
-          <tr key={row.name}>
-            <td>{row.name}</td>
-            <td>{row.value}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  ),
-  SimpleTable: ({
-    columns,
-    data,
-  }: {
-    columns: Array<{ label: string; getter: (row: unknown) => React.ReactNode }>;
-    data: unknown[];
-  }) => (
-    <table data-testid="simple-table">
-      <thead>
-        <tr>
-          {columns.map(col => (
-            <th key={col.label}>{col.label}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {data.map((row, i) => (
-          <tr key={i}>
-            {columns.map(col => (
-              <td key={col.label}>{col.getter(row)}</td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  ),
-  Dialog: () => null,
-}));
-
-// Mock ExemptionManager
-vi.mock('./ExemptionManager', () => ({
-  default: () => <div data-testid="exemption-manager" />,
-}));
-
-const mockUsePolarisDataContext = vi.fn();
-vi.mock('../api/PolarisDataContext', () => ({
-  usePolarisDataContext: () => mockUsePolarisDataContext(),
-}));
-
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { headlamp, request } from '../testing/headlamp';
+import { renderWithPolaris, resetPolaris, rowsOf } from '../testing/render';
+import { KubeObject } from './common';
 import InlineAuditSection from './InlineAuditSection';
 
-describe('InlineAuditSection', () => {
-  it('returns null when loading', () => {
-    mockUsePolarisDataContext.mockReturnValue({ data: null, loading: true, error: null });
-    const { container } = render(
-      <InlineAuditSection
-        resource={{ kind: 'Deployment', metadata: { name: 'x', namespace: 'y' } }}
-      />
-    );
-    expect(container.innerHTML).toBe('');
+vi.mock('@kinvolk/headlamp-plugin/lib', async () => (await import('../testing/headlamp')).lib);
+vi.mock(
+  '@kinvolk/headlamp-plugin/lib/CommonComponents',
+  async () => (await import('../testing/headlamp')).commonComponents
+);
+
+beforeEach(resetPolaris);
+
+function makeResource(name: string, metadata = {}, kind = 'Deployment') {
+  const patch = vi.fn().mockResolvedValue({});
+  const resource = { kind, metadata: { name, namespace: 'shop', ...metadata }, patch };
+  return { patch, resource: resource as unknown as KubeObject };
+}
+
+describe('results', () => {
+  it('lists the same failures that the summary counts, with their containers', async () => {
+    renderWithPolaris(<InlineAuditSection resource={makeResource('web').resource} />);
+    const failing = await screen.findByRole('region', { name: 'Failing Checks' });
+    expect(rowsOf(failing).map(row => row.slice(0, 3))).toEqual([
+      ['Run as Root', 'danger', 'app, proxy'],
+      ['Deployment Replicas', 'warning', '—'],
+      ['Topology Spread Constraint', 'warning', '—'],
+    ]);
+    expect(screen.getByTestId('row-Score').textContent).toContain('50%');
   });
 
-  it('returns null for unsupported kind', () => {
-    mockUsePolarisDataContext.mockReturnValue({
-      data: makeAuditData([]),
-      loading: false,
-      error: null,
+  it('lists a failure of the Deployment itself when nothing else fails', async () => {
+    renderWithPolaris(<InlineAuditSection resource={makeResource('worker').resource} />);
+    const failing = await screen.findByRole('region', { name: 'Failing Checks' });
+    expect(rowsOf(failing).map(row => row[0])).toEqual(['Deployment Replicas']);
+    expect(screen.getByRole('button', { name: 'Add Exemption' })).toBeTruthy();
+  });
+
+  it('links to the namespace report in the current cluster', async () => {
+    renderWithPolaris(<InlineAuditSection resource={makeResource('web').resource} />);
+    const link = await screen.findByRole('link', { name: 'All results in shop' });
+    expect(link.getAttribute('href')).toBe('/c/main/polaris/namespaces?namespace=shop');
+  });
+});
+
+describe('without results', () => {
+  it('explains that a new workload is not in the audit yet', async () => {
+    renderWithPolaris(<InlineAuditSection resource={makeResource('new').resource} />);
+    expect(await screen.findByText(/isn't in the latest Polaris audit/)).toBeTruthy();
+    expect(screen.queryByText(/install Polaris/)).toBeNull();
+  });
+
+  it('points to the owner of a Job', async () => {
+    const ownerReferences = [{ kind: 'CronJob', name: 'nightly', controller: true }];
+    const { resource } = makeResource('nightly-1', { ownerReferences }, 'Job');
+    renderWithPolaris(<InlineAuditSection resource={resource} />);
+    expect((await screen.findByRole('link', { name: 'nightly' })).getAttribute('href')).toBe(
+      '/c/main/cronjob/shop/nightly'
+    );
+  });
+
+  it('shows why Polaris could not be reached', async () => {
+    request.mockRejectedValue(Object.assign(new Error('x'), { status: 503 }));
+    renderWithPolaris(<InlineAuditSection resource={makeResource('web').resource} />);
+    expect((await screen.findByRole('alert')).textContent).toContain('not reachable (503)');
+  });
+});
+
+describe('exemptions', () => {
+  const annotations = {
+    'polaris.fairwinds.com/hostIPCSet-exempt': 'true',
+    'polaris.fairwinds.com/exempt': 'true',
+  };
+
+  it('lists the exemptions that are set', async () => {
+    renderWithPolaris(
+      <InlineAuditSection resource={makeResource('web', { annotations }).resource} />
+    );
+    const section = await screen.findByRole('region', { name: 'Exemptions' });
+    expect(rowsOf(section).map(row => row.slice(0, 2))).toEqual([
+      ['All checks', 'polaris.fairwinds.com/exempt'],
+      ['Host IPC', 'polaris.fairwinds.com/hostIPCSet-exempt'],
+    ]);
+  });
+
+  it('adds the selected checks', async () => {
+    const { resource, patch } = makeResource('web');
+    renderWithPolaris(<InlineAuditSection resource={resource} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Exemption' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add Exemptions' });
+    expect(within(dialog).getByRole('button', { name: 'Apply' })).toHaveProperty('disabled', true);
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Deployment Replicas' }));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Run as Root' }));
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Run as Root' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    expect(patch).toHaveBeenCalledWith({
+      metadata: {
+        annotations: { 'polaris.fairwinds.com/deploymentMissingReplicas-exempt': 'true' },
+      },
     });
-    const { container } = render(
-      <InlineAuditSection resource={{ kind: 'Service', metadata: { name: 'x', namespace: 'y' } }} />
+    expect((await screen.findByText(/Exemption added/)).textContent).toContain(
+      'next Polaris audit'
     );
-    expect(container.innerHTML).toBe('');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('shows "not detected" when workload not found in audit data', () => {
-    mockUsePolarisDataContext.mockReturnValue({
-      data: makeAuditData([]),
-      loading: false,
-      error: null,
+  it('can exempt from all checks', async () => {
+    const { resource, patch } = makeResource('web');
+    renderWithPolaris(<InlineAuditSection resource={resource} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Exemption' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Exempt from all checks' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(patch).toHaveBeenCalledWith({
+      metadata: { annotations: { 'polaris.fairwinds.com/exempt': 'true' } },
     });
-    render(
-      <InlineAuditSection
-        resource={{ kind: 'Deployment', metadata: { name: 'my-app', namespace: 'default' } }}
-      />
-    );
-    expect(screen.getByText(/Polaris dashboard not detected/)).toBeInTheDocument();
   });
 
-  it('renders score and summary for a matching workload', () => {
-    const data = makeAuditData([
-      makeResult({
-        Name: 'my-app',
-        Namespace: 'default',
-        Kind: 'Deployment',
-        Results: {
-          c1: {
-            ID: 'c1',
-            Message: '',
-            Details: [],
-            Success: true,
-            Severity: 'warning',
-            Category: 'X',
-          },
-          c2: {
-            ID: 'c2',
-            Message: '',
-            Details: [],
-            Success: false,
-            Severity: 'warning',
-            Category: 'X',
-          },
-        },
-      }),
-    ]);
-    mockUsePolarisDataContext.mockReturnValue({ data, loading: false, error: null });
-
-    render(
-      <InlineAuditSection
-        resource={{ kind: 'Deployment', metadata: { name: 'my-app', namespace: 'default' } }}
-      />
-    );
-    expect(screen.getByText('50%')).toBeInTheDocument();
-    expect(screen.getByText(/1 passing, 1 warnings, 0 dangers/)).toBeInTheDocument();
+  it('changes nothing on Cancel', async () => {
+    const { resource, patch } = makeResource('web');
+    renderWithPolaris(<InlineAuditSection resource={resource} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Add Exemption' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Run as Root' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(patch).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Add Exemption' }));
+    expect(screen.getByRole('checkbox', { name: 'Run as Root' })).toHaveProperty('checked', false);
   });
 
-  it('renders failing checks table with pod and container results', () => {
-    const data = makeAuditData([
-      makeResult({
-        Name: 'my-app',
-        Namespace: 'default',
-        Kind: 'Deployment',
-        Results: {},
-        PodResult: {
-          Name: 'pod',
-          Results: {
-            hostIPCSet: {
-              ID: 'hostIPCSet',
-              Message: 'Host IPC is set',
-              Details: [],
-              Success: false,
-              Severity: 'danger',
-              Category: 'Security',
-            },
-          },
-          ContainerResults: [
-            {
-              Name: 'container-1',
-              Results: {
-                cpuRequestsMissing: {
-                  ID: 'cpuRequestsMissing',
-                  Message: 'CPU requests missing',
-                  Details: [],
-                  Success: false,
-                  Severity: 'warning',
-                  Category: 'Efficiency',
-                },
-              },
-            },
-          ],
-        },
-      }),
-    ]);
-    mockUsePolarisDataContext.mockReturnValue({ data, loading: false, error: null });
-
-    render(
-      <InlineAuditSection
-        resource={{ kind: 'Deployment', metadata: { name: 'my-app', namespace: 'default' } }}
-      />
+  it('removes an exemption by deleting the annotation', async () => {
+    const { resource, patch } = makeResource('web', { annotations });
+    renderWithPolaris(<InlineAuditSection resource={resource} />);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Remove exemption: Host IPC' })
     );
-    expect(screen.getByText('Host IPC')).toBeInTheDocument();
-    expect(screen.getByText('CPU Requests')).toBeInTheDocument();
-    expect(screen.getByText('Host IPC is set')).toBeInTheDocument();
+    expect(patch).toHaveBeenCalledWith({
+      metadata: { annotations: { 'polaris.fairwinds.com/hostIPCSet-exempt': null } },
+    });
+    expect(await screen.findByText(/Exemption removed/)).toBeTruthy();
   });
 
-  it('renders link to full report', () => {
-    const data = makeAuditData([
-      makeResult({
-        Name: 'my-app',
-        Namespace: 'default',
-        Kind: 'Deployment',
-        Results: {
-          c1: {
-            ID: 'c1',
-            Message: '',
-            Details: [],
-            Success: true,
-            Severity: 'warning',
-            Category: 'X',
-          },
-        },
-      }),
-    ]);
-    mockUsePolarisDataContext.mockReturnValue({ data, loading: false, error: null });
-
-    render(
-      <InlineAuditSection
-        resource={{ kind: 'Deployment', metadata: { name: 'my-app', namespace: 'default' } }}
-      />
+  it('reports a failed change', async () => {
+    const { resource, patch } = makeResource('web', { annotations });
+    patch.mockRejectedValue(new Error('Forbidden'));
+    renderWithPolaris(<InlineAuditSection resource={resource} />);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Remove exemption: All checks' })
     );
-    const link = screen.getByText('View Full Report →');
-    expect(link).toHaveAttribute('href', '/polaris/namespaces#default');
+    expect((await screen.findByRole('alert')).textContent).toContain('Forbidden');
   });
 
-  it('renders ExemptionManager', () => {
-    const data = makeAuditData([
-      makeResult({
-        Name: 'my-app',
-        Namespace: 'default',
-        Kind: 'Deployment',
-        Results: {
-          c1: {
-            ID: 'c1',
-            Message: '',
-            Details: [],
-            Success: true,
-            Severity: 'warning',
-            Category: 'X',
-          },
-        },
-      }),
-    ]);
-    mockUsePolarisDataContext.mockReturnValue({ data, loading: false, error: null });
-
-    render(
-      <InlineAuditSection
-        resource={{ kind: 'Deployment', metadata: { name: 'my-app', namespace: 'default' } }}
-      />
+  it('is read-only without permission to patch the workload', async () => {
+    headlamp.canPatch = false;
+    renderWithPolaris(
+      <InlineAuditSection resource={makeResource('web', { annotations }).resource} />
     );
-    expect(screen.getByTestId('exemption-manager')).toBeInTheDocument();
+    await screen.findByRole('region', { name: 'Exemptions' });
+    await waitFor(() => expect(screen.queryAllByRole('button')).toEqual([]));
   });
 });

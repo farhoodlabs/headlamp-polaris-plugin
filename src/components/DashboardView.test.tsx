@@ -1,169 +1,78 @@
-import { render, screen } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import { makeAuditData, makeResult } from '../test-utils';
-
-// Mock Headlamp lib
-vi.mock('@kinvolk/headlamp-plugin/lib', () => ({
-  ApiProxy: { request: vi.fn() },
-}));
-
-vi.mock('@mui/material/styles', () => ({
-  useTheme: () => ({
-    palette: {
-      primary: { main: '#1976d2' },
-      text: { primary: '#000', secondary: '#666' },
-    },
-  }),
-}));
-
-// Mock Headlamp CommonComponents as thin pass-throughs
-vi.mock('@kinvolk/headlamp-plugin/lib/CommonComponents', () => ({
-  Loader: ({ title }: { title: string }) => <div data-testid="loader">{title}</div>,
-  SectionBox: ({ title, children }: { title?: string; children?: React.ReactNode }) => (
-    <div data-testid="section-box" data-title={title}>
-      {children}
-    </div>
-  ),
-  SectionHeader: ({ title }: { title: string }) => <div data-testid="section-header">{title}</div>,
-  StatusLabel: ({ status, children }: { status: string; children?: React.ReactNode }) => (
-    <span data-testid="status-label" data-status={status}>
-      {children}
-    </span>
-  ),
-  NameValueTable: ({ rows }: { rows: Array<{ name: string; value: React.ReactNode }> }) => (
-    <table data-testid="name-value-table">
-      <tbody>
-        {rows.map(row => (
-          <tr key={row.name}>
-            <td>{row.name}</td>
-            <td>{row.value}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  ),
-  SimpleTable: ({
-    columns,
-    data,
-  }: {
-    columns: Array<{ label: string; getter: (row: unknown) => React.ReactNode }>;
-    data: unknown[];
-  }) => (
-    <table data-testid="simple-table">
-      <thead>
-        <tr>
-          {columns.map(col => (
-            <th key={col.label}>{col.label}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {data.map((row, i) => (
-          <tr key={i}>
-            {columns.map(col => (
-              <td key={col.label}>{col.getter(row)}</td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  ),
-  PercentageCircle: ({ label }: { label: string }) => (
-    <div data-testid="percentage-circle">{label}</div>
-  ),
-  PercentageBar: () => <div data-testid="percentage-bar" />,
-}));
-
-// Mock the context hook — we'll override per test via mockReturnValue
-const mockUsePolarisDataContext = vi.fn();
-vi.mock('../api/PolarisDataContext', () => ({
-  usePolarisDataContext: () => mockUsePolarisDataContext(),
-}));
-
+import { beforeEach, expect, it, vi } from 'vitest';
+import { request } from '../testing/headlamp';
+import { audit, renderWithPolaris, resetPolaris, rowsOf } from '../testing/render';
 import DashboardView from './DashboardView';
 
-describe('DashboardView', () => {
-  it('renders loader when loading', () => {
-    mockUsePolarisDataContext.mockReturnValue({
-      data: null,
-      loading: true,
-      error: null,
-    });
+vi.mock('@kinvolk/headlamp-plugin/lib', async () => (await import('../testing/headlamp')).lib);
+vi.mock(
+  '@kinvolk/headlamp-plugin/lib/CommonComponents',
+  async () => (await import('../testing/headlamp')).commonComponents
+);
 
-    render(<DashboardView />);
-    expect(screen.getByTestId('loader')).toHaveTextContent('Loading Polaris audit data');
-  });
+beforeEach(resetPolaris);
 
-  it('renders error message when error is set', () => {
-    mockUsePolarisDataContext.mockReturnValue({
-      data: null,
-      loading: false,
-      error: 'Access denied (403)',
-    });
+const now = (data = audit) => ({ ...data, AuditTime: new Date().toISOString() });
 
-    render(<DashboardView />);
-    expect(screen.getByText('Access denied (403)')).toBeInTheDocument();
-  });
+it('shows the score that Polaris reports', async () => {
+  request.mockResolvedValue({ ...audit, Score: 82 });
+  renderWithPolaris(<DashboardView />);
+  expect(screen.getByRole('progressbar').textContent).toContain('Loading');
+  expect((await screen.findByTestId('score')).textContent).toBe('82%');
+});
 
-  it('renders score, check distribution, and cluster info with data', () => {
-    const data = makeAuditData([
-      makeResult({
-        Results: {
-          c1: {
-            ID: 'c1',
-            Message: '',
-            Details: [],
-            Success: true,
-            Severity: 'warning',
-            Category: 'X',
-          },
-          c2: {
-            ID: 'c2',
-            Message: '',
-            Details: [],
-            Success: false,
-            Severity: 'danger',
-            Category: 'X',
-          },
-        },
-      }),
-    ]);
+it('draws a segment for every outcome', async () => {
+  renderWithPolaris(<DashboardView />);
+  const bar = await screen.findByRole('img', { name: 'Pass: 6, Warning: 3, Danger: 3' });
+  expect(Array.from(bar.children, segment => segment.getAttribute('title'))).toEqual([
+    'Pass: 6',
+    'Warning: 3',
+    'Danger: 3',
+  ]);
+});
 
-    mockUsePolarisDataContext.mockReturnValue({
-      data,
-      loading: false,
-      error: null,
-    });
+it('lists top issues by affected resource with readable names', async () => {
+  renderWithPolaris(<DashboardView />);
+  expect(rowsOf(await screen.findByRole('region', { name: 'Top Issues' }))).toEqual([
+    ['Run as Root', 'Security', 'danger', '1'],
+    ['ClusterRoleBinding to Cluster Admin', 'Security', 'danger', '1'],
+    ['Deployment Replicas', 'Reliability', 'warning', '2'],
+    ['Topology Spread Constraint', 'Reliability', 'warning', '1'],
+  ]);
+});
 
-    render(<DashboardView />);
+it('warns that an old audit is not refreshed by Polaris', async () => {
+  renderWithPolaris(<DashboardView />);
+  expect((await screen.findByRole('alert')).textContent).toContain('dashboard pod restarts');
+});
 
-    // Score circle shows 50%
-    expect(screen.getByTestId('percentage-circle')).toHaveTextContent('50%');
+it('says so when a refresh returns the same audit', async () => {
+  request.mockResolvedValue(now());
+  renderWithPolaris(<DashboardView />);
+  const button = await screen.findByRole('button', { name: 'Refresh results' });
+  expect(screen.queryByRole('alert')).toBeNull();
+  await userEvent.click(button);
+  expect((await screen.findByRole('alert')).textContent).toContain('keeps serving it');
+  expect(request).toHaveBeenCalledTimes(2);
+});
 
-    // Check distribution values
-    expect(screen.getByText('Total Checks')).toBeInTheDocument();
+it('shows progress during a refresh', async () => {
+  renderWithPolaris(<DashboardView />);
+  const button = await screen.findByRole('button', { name: 'Refresh results' });
+  request.mockReturnValue(new Promise(() => {}));
+  await userEvent.click(button);
+  expect(screen.getByRole('progressbar', { name: 'Loading results' })).toBeTruthy();
+  expect(screen.getByTestId('score')).toBeTruthy();
+});
 
-    // Cluster info section (title is in data-title attr of SectionBox)
-    const sectionBoxes = screen.getAllByTestId('section-box');
-    const clusterInfoBox = sectionBoxes.find(
-      el => el.getAttribute('data-title') === 'Cluster Info'
-    );
-    expect(clusterInfoBox).toBeDefined();
-
-    // Cluster info values
-    expect(screen.getByText('Nodes')).toBeInTheDocument();
-    expect(screen.getByText('Pods')).toBeInTheDocument();
-  });
-
-  it('renders "No Data" when no data and no error', () => {
-    mockUsePolarisDataContext.mockReturnValue({
-      data: null,
-      loading: false,
-      error: null,
-    });
-
-    render(<DashboardView />);
-    expect(screen.getByText('No Polaris audit results found.')).toBeInTheDocument();
-  });
+it('offers a retry after a failed first load', async () => {
+  request.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 403 }));
+  renderWithPolaris(<DashboardView />);
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toContain('Access denied (403)');
+  await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(screen.getByTestId('score').textContent).toBe('57%'));
+  expect(screen.queryByText(/Access denied/)).toBeNull();
 });

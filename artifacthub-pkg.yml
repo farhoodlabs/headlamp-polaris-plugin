@@ -29,7 +29,7 @@ install: |
 
   ### Prerequisites
 
-  1. [Headlamp](https://headlamp.dev) v0.26.0 or later
+  1. [Headlamp](https://headlamp.dev) v0.28.0 or later
   2. [Fairwinds Polaris](https://polaris.docs.fairwinds.com/) installed and the dashboard running in your cluster
 
   ### Install via Headlamp Plugin Catalog
@@ -56,6 +56,6 @@ maintainers:
     email: chris@farhood.org
 annotations:
   headlamp/plugin/archive-url: https://github.com/privilegedescalation/headlamp-polaris-plugin/releases/download/v1.0.1/headlamp-polaris-1.0.1.tar.gz
-  headlamp/plugin/version-compat: '>=0.26'
+  headlamp/plugin/version-compat: '>=0.28'
   headlamp/plugin/archive-checksum: sha256:1e05d079c7032cf55ebde85e116cb65b686d207f4b6a3b0f716f0af93f933e7e
   headlamp/plugin/distro-compat: in-cluster,web,desktop

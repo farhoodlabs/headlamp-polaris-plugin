@@ -1,50 +1,146 @@
-import { renderHook } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import { makeAuditData, makeResult } from '../test-utils';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { request, saveConfig, setCluster } from '../testing/headlamp';
+import { audit, resetPolaris } from '../testing/render';
+import { PolarisDataProvider, usePolarisDataContext } from './PolarisDataContext';
+import { DEFAULT_DASHBOARD_URL, PLUGIN_NAME } from './settings';
 
-vi.mock('@kinvolk/headlamp-plugin/lib', () => ({
-  ApiProxy: { request: vi.fn() },
-}));
+vi.mock('@kinvolk/headlamp-plugin/lib', async () => (await import('../testing/headlamp')).lib);
 
-// Mock usePolarisData so PolarisDataProvider doesn't make real API calls
-vi.mock('./polaris', async importOriginal => {
-  const actual = await importOriginal<typeof import('./polaris')>();
-  return {
-    ...actual,
-    usePolarisData: vi.fn(() => ({
-      data: makeAuditData([makeResult()]),
-      loading: false,
-      error: null,
-      triggerRefresh: vi.fn(),
-    })),
-  };
+function Probe({ id = 'probe' }: { id?: string }) {
+  const { cluster, data, loading, error } = usePolarisDataContext();
+  return (
+    <div data-testid={id}>
+      {[cluster, data?.DisplayName ?? 'no data', loading ? 'loading' : 'idle', error].join('|')}
+    </div>
+  );
+}
+
+const renderProbe = (id?: string) =>
+  render(
+    <PolarisDataProvider>
+      <Probe id={id} />
+    </PolarisDataProvider>
+  );
+const text = (id = 'probe') => screen.getByTestId(id).textContent;
+const named = (DisplayName: string) => ({ ...audit, DisplayName });
+
+beforeEach(resetPolaris);
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
-import { PolarisDataProvider, usePolarisDataContext } from './PolarisDataContext';
-
-describe('usePolarisDataContext', () => {
-  it('throws when used outside PolarisDataProvider', () => {
-    // Suppress console.error from React during expected error
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-
-    expect(() => {
-      renderHook(() => usePolarisDataContext());
-    }).toThrow('usePolarisDataContext must be used within a PolarisDataProvider');
-
-    spy.mockRestore();
+describe('sharing', () => {
+  it('downloads the audit once for separate React trees', async () => {
+    renderProbe('badge');
+    renderProbe('page');
+    await waitFor(() => expect(text('page')).toBe('main|example|idle|'));
+    expect(text('badge')).toBe('main|example|idle|');
+    renderProbe('later');
+    expect(text('later')).toBe('main|example|idle|');
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledWith(`${DEFAULT_DASHBOARD_URL}results.json`, {
+      method: 'GET',
+      cluster: 'main',
+    });
   });
 
-  it('returns context value when inside PolarisDataProvider', () => {
-    const wrapper = ({ children }: { children: React.ReactNode }) => (
-      <PolarisDataProvider>{children}</PolarisDataProvider>
+  it('refreshes once per interval, however many components are mounted', async () => {
+    vi.useFakeTimers();
+    renderProbe('a');
+    await act(() => vi.advanceTimersByTimeAsync(20_000));
+    renderProbe('b');
+    await act(() => vi.advanceTimersByTimeAsync(299_000));
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('clusters', () => {
+  it('drops the previous cluster at once and loads the new one', async () => {
+    renderProbe();
+    await waitFor(() => expect(text()).toContain('example'));
+    request.mockResolvedValue(named('second'));
+    act(() => setCluster('other'));
+    expect(text()).toBe('other|no data|loading|');
+    await waitFor(() => expect(text()).toBe('other|second|idle|'));
+  });
+
+  it('ignores a late answer from the previous cluster', async () => {
+    let answerFirst: (value: unknown) => void = () => {};
+    request.mockReturnValueOnce(new Promise(resolve => (answerFirst = resolve)));
+    renderProbe();
+    request.mockResolvedValue(named('second'));
+    act(() => setCluster('other'));
+    await waitFor(() => expect(text()).toContain('second'));
+    await act(async () => answerFirst(audit));
+    expect(text()).toBe('other|second|idle|');
+  });
+
+  it('requests nothing outside a cluster', () => {
+    setCluster(null);
+    renderProbe();
+    expect(text()).toBe('|no data|idle|');
+    expect(request).not.toHaveBeenCalled();
+  });
+});
+
+describe('settings', () => {
+  it('loads from a new URL as soon as it is saved', async () => {
+    renderProbe();
+    await waitFor(() => expect(text()).toContain('example'));
+    act(() => saveConfig(PLUGIN_NAME, { dashboardUrl: '/custom' }));
+    await waitFor(() =>
+      expect(request).toHaveBeenLastCalledWith('/custom/results.json', expect.anything())
     );
-
-    const { result } = renderHook(() => usePolarisDataContext(), { wrapper });
-
-    expect(result.current.data).not.toBeNull();
-    expect(result.current.loading).toBe(false);
-    expect(result.current.error).toBeNull();
-    expect(result.current.refresh).toBeDefined();
+    await waitFor(() => expect(text()).toContain('idle'));
   });
+});
+
+describe('errors', () => {
+  it('keeps the last audit when a refresh fails', async () => {
+    vi.useFakeTimers();
+    renderProbe();
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    request.mockRejectedValue(Object.assign(new Error('x'), { status: 503 }));
+    await act(() => vi.advanceTimersByTimeAsync(300_000));
+    expect(text()).toMatch(/^main\|example\|idle\|Polaris dashboard not reachable \(503\)/);
+  });
+
+  it.each([
+    [403, /Access denied \(403\).*services\/proxy/],
+    [404, /not reachable \(404\)/],
+    [undefined, /Could not load Polaris results: boom/],
+  ])('explains status %s from the service proxy', async (status, message) => {
+    request.mockRejectedValue(Object.assign(new Error('boom'), { status }));
+    renderProbe();
+    await waitFor(() => expect(text()).toMatch(message));
+  });
+
+  it.each([
+    [403, /Access denied \(403\).*CORS/],
+    [404, /not found \(404\)/],
+    [500, /HTTP 500/],
+  ])('explains status %s from a full URL', async (status, message) => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status });
+    vi.stubGlobal('fetch', fetchMock);
+    saveConfig(PLUGIN_NAME, { dashboardUrl: 'https://polaris.example.com/' });
+    renderProbe();
+    await waitFor(() => expect(text()).toMatch(message));
+    expect(fetchMock).toHaveBeenCalledWith('https://polaris.example.com/results.json');
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('rejects an answer that is not an audit', async () => {
+    request.mockResolvedValue({ kind: 'Status' });
+    renderProbe();
+    await waitFor(() => expect(text()).toContain('not with Polaris results'));
+  });
+});
+
+it('throws outside a provider', () => {
+  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+  expect(() => render(<Probe />)).toThrow('within a PolarisDataProvider');
+  consoleError.mockRestore();
 });

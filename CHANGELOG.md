@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Cluster-scoped resources, such as ClusterRoles, are listed on the Namespaces page
+- The namespace panel shows which checks fail, with messages and links to the resources
+- Exemptions on a workload are listed and can be removed
+- The Namespaces tables can be sorted, and start with the lowest score
+- The Overview and Namespaces pages show the age of the audit, and say when Polaris is serving an old one
+- The connection test in the settings can be run against any cluster
+
+### Changed
+- Scores use the Polaris formula, so they match the Polaris dashboard. Most scores will go up, because warnings count half as much as dangers
+- Settings apply when you press Save. Settings from earlier versions are kept
+- All parts of the plugin share one download of the audit
+- Exemption controls are hidden from users who can't patch the workload
+- "Affected Workloads" is now "Affected Resources", and counts each resource once instead of once per container
+- Requires Headlamp 0.28 or later
+
+### Fixed
+- Links to the namespace report no longer lead to a "page doesn't exist" error
+- The title and buttons of the namespace panel are no longer hidden behind the app bar
+- Failures of the workload itself, such as missing replicas, are listed and can be exempted
+- Workload pages say why there are no results, instead of asking to install Polaris
+- Errors can be retried, and explain 403 and 404 responses from external dashboard URLs
+- The app bar badge follows the current cluster
+- The check distribution bar shows all its segments
+- All Polaris checks have a readable name and the category that Polaris gives them
+
 ## [1.0.1] - 2026-07-26
 
 No change to the plugin itself. This release only moved where the download is published.

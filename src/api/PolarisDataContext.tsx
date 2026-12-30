@@ -1,91 +1,48 @@
+import { K8s } from '@kinvolk/headlamp-plugin/lib';
 import React from 'react';
-import { AuditData, getRefreshInterval, usePolarisData } from './polaris';
+import { AuditState, refreshAudit, useAudit } from './auditStore';
+import { usePolarisSettings } from './settings';
 
-/**
- * Shared Polaris data context value provided to all plugin components.
- */
-interface PolarisDataContextValue {
-  /** Polaris audit data (null if not loaded or error) */
-  data: AuditData | null;
-  /** Whether data is currently being loaded */
-  loading: boolean;
-  /** Error message (null if no error) */
-  error: string | null;
-  /** Function to manually trigger a data refresh */
-  refresh: () => void;
+interface PolarisDataContextValue extends AuditState {
+  /** Cluster the data belongs to, or null outside a cluster */
+  cluster: string | null;
+  /** Saved dashboard URL, or the default */
+  dashboardUrl: string;
+  /** Downloads the results again. Polaris may answer with the same audit. */
+  refresh: () => Promise<AuditState | null>;
 }
 
 const PolarisDataContext = React.createContext<PolarisDataContextValue | null>(null);
 
 /**
- * React Context provider for shared Polaris data across all plugin components.
+ * Provides the audit of the current cluster to the components below it.
  *
- * Fetches data once and shares it with all consuming components to avoid
- * duplicate API requests. Auto-refreshes based on user's configured interval.
- *
- * @param props - Component props
- * @param props.children - Child components that will consume the context
- *
- * @example
- * ```typescript
- * <PolarisDataProvider>
- *   <DashboardView />
- *   <NamespacesListView />
- * </PolarisDataProvider>
- * ```
+ * Every registered component has its own provider. They all read from the same
+ * store, so the audit is downloaded once, whatever the number of providers.
  */
 export function PolarisDataProvider(props: { children: React.ReactNode }) {
-  // Re-read interval on every render to pick up changes from settings
-  const [refreshInterval, setRefreshInterval] = React.useState(getRefreshInterval());
+  const cluster = K8s.useCluster();
+  const { dashboardUrl, refreshInterval } = usePolarisSettings();
+  const state = useAudit(cluster ? { cluster, dashboardUrl } : null, refreshInterval);
 
-  // Poll for interval changes (localStorage changes from settings)
-  React.useEffect(() => {
-    const intervalId = window.setInterval(() => {
-      const newInterval = getRefreshInterval();
-      setRefreshInterval(prev => (prev !== newInterval ? newInterval : prev));
-    }, 1000); // Check every second
-
-    return () => window.clearInterval(intervalId);
-  }, []);
-
-  const state = usePolarisData(refreshInterval);
-
-  // Rename triggerRefresh to refresh for consistency
   const value = React.useMemo(
     () => ({
-      data: state.data,
-      loading: state.loading,
-      error: state.error,
-      refresh: state.triggerRefresh,
+      ...state,
+      cluster,
+      dashboardUrl,
+      refresh: async () => (cluster ? refreshAudit({ cluster, dashboardUrl }) : null),
     }),
-    [state]
+    [state, cluster, dashboardUrl]
   );
 
   return <PolarisDataContext.Provider value={value}>{props.children}</PolarisDataContext.Provider>;
 }
 
-/**
- * React hook to access the shared Polaris data context.
- *
- * Must be used within a PolarisDataProvider. Throws an error if used outside.
- *
- * @returns Polaris data context value (data, loading, error, refresh)
- * @throws Error if used outside PolarisDataProvider
- *
- * @example
- * ```typescript
- * function MyComponent() {
- *   const { data, loading, error, refresh } = usePolarisDataContext();
- *   if (loading) return <Loader />;
- *   if (error) return <Error message={error} />;
- *   return <div>{data.DisplayName}</div>;
- * }
- * ```
- */
+/** Returns the audit provided by the nearest PolarisDataProvider. */
 export function usePolarisDataContext(): PolarisDataContextValue {
-  const ctx = React.useContext(PolarisDataContext);
-  if (ctx === null) {
+  const context = React.useContext(PolarisDataContext);
+  if (context === null) {
     throw new Error('usePolarisDataContext must be used within a PolarisDataProvider');
   }
-  return ctx;
+  return context;
 }

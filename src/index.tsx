@@ -8,9 +8,10 @@ import {
 import { SectionBox, StatusLabel } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
 import React from 'react';
 import { PolarisDataProvider } from './api/PolarisDataContext';
+import { PLUGIN_NAME } from './api/settings';
 import AppBarScoreBadge from './components/AppBarScoreBadge';
 import DashboardView from './components/DashboardView';
-import InlineAuditSection from './components/InlineAuditSection';
+import InlineAuditSection, { SUPPORTED_KINDS } from './components/InlineAuditSection';
 import NamespacesListView from './components/NamespacesListView';
 import PolarisSettings from './components/PolarisSettings';
 
@@ -98,14 +99,13 @@ registerRoute({
   ),
 });
 
-// Register plugin settings
-registerPluginSettings('headlamp-polaris', PolarisSettings, true);
+// Headlamp stores the settings when the user presses Save, and the plugin reads
+// them from the same place through ConfigStore.
+registerPluginSettings(PLUGIN_NAME, PolarisSettings, true);
 
 // Register details view section for supported controller types
 registerDetailsViewSection(({ resource }) => {
-  const supportedKinds = ['Deployment', 'StatefulSet', 'DaemonSet', 'Job', 'CronJob'];
-
-  if (!supportedKinds.includes(resource?.kind)) {
+  if (!SUPPORTED_KINDS.includes(resource?.kind)) {
     return null;
   }
 
