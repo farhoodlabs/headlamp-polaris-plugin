@@ -179,6 +179,7 @@ function NamespaceDetails({ results }: { results: Result[] }) {
 
 function NamespacePanel(props: { title: string; onClose: () => void; children: React.ReactNode }) {
   const { title, onClose, children } = props;
+  const heading = React.useId();
   const [isMaximized, setIsMaximized] = React.useState(false);
   return (
     <Drawer
@@ -189,12 +190,19 @@ function NamespacePanel(props: { title: string; onClose: () => void; children: R
       // the top of the panel.
       sx={{ zIndex: 'modal' }}
       PaperProps={{
-        'aria-label': title,
+        role: 'dialog',
+        'aria-modal': true,
+        'aria-labelledby': heading,
         sx: { width: isMaximized ? '100vw' : 'min(1000px, 100vw)', p: 2 },
       }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-        <Typography variant="h5" component="h2" sx={{ flexGrow: 1, overflowWrap: 'anywhere' }}>
+        <Typography
+          id={heading}
+          variant="h5"
+          component="h2"
+          sx={{ flexGrow: 1, overflowWrap: 'anywhere' }}
+        >
           {title}
         </Typography>
         <ActionButton
@@ -226,8 +234,15 @@ export default function NamespacesListView() {
   const selected = new URLSearchParams(location.search).get('namespace');
   const selectedResults = selected ? groups.get(selected) : undefined;
   function select(namespace: string | null) {
-    const search = namespace ? new URLSearchParams({ namespace }).toString() : '';
-    history.push({ pathname: location.pathname, search });
+    const params = new URLSearchParams(location.search);
+    if (namespace) params.set('namespace', namespace);
+    else params.delete('namespace');
+    history.push({
+      pathname: location.pathname,
+      search: params.toString(),
+      hash: location.hash,
+      state: location.state,
+    });
   }
 
   // Depending on the user's settings, Headlamp's links open a details drawer instead of

@@ -37,6 +37,8 @@ function AddExemptionsDialog(props: {
   const [exemptAll, setExemptAll] = React.useState(false);
   const [selected, setSelected] = React.useState<string[]>([]);
 
+  const active = selected.filter(id => failures.some(f => f.checkId === id));
+
   function toggle(checkId: string) {
     setSelected(ids =>
       ids.includes(checkId) ? ids.filter(id => id !== checkId) : [...ids, checkId]
@@ -76,8 +78,8 @@ function AddExemptionsDialog(props: {
         <Button onClick={onClose}>Cancel</Button>
         <Button
           variant="contained"
-          disabled={!exemptAll && selected.length === 0}
-          onClick={() => onApply(exemptAll ? [EXEMPT_ALL] : selected.map(getExemptionAnnotation))}
+          disabled={!exemptAll && active.length === 0}
+          onClick={() => onApply(exemptAll ? [EXEMPT_ALL] : active.map(getExemptionAnnotation))}
         >
           Apply
         </Button>
@@ -93,6 +95,12 @@ export default function ExemptionManager({ resource, failures }: ExemptionManage
   const [feedback, setFeedback] = React.useState<{ ok: boolean; message: string } | null>(null);
   // Headlamp watches the resource, so this follows every change to the annotations.
   const exemptions = getExemptions(resource.metadata.annotations);
+
+  const covered = new Set(exemptions.map(e => e.checkId));
+  const available = covered.has(null) ? [] : failures.filter(f => !covered.has(f.checkId));
+  React.useEffect(() => {
+    if (!available.length) setDialogOpen(false);
+  }, [available.length]);
 
   if (exemptions.length === 0 && failures.length === 0 && !feedback) return null;
 
@@ -134,9 +142,7 @@ export default function ExemptionManager({ resource, failures }: ExemptionManage
                   disabled={saving}
                   ariaLabel={`Remove exemption: ${getLabel(e)}`}
                   confirmTitle="Remove exemption"
-                  confirmDescription={`Polaris will check "${getLabel(e)}" on this ${
-                    resource.kind
-                  } again.`}
+                  confirmDescription={`Remove the annotation ${e.annotation} from this ${resource.kind}? Other exemptions may still apply.`}
                   onConfirm={() => patchAnnotations({ [e.annotation]: null }, 'Exemption removed.')}
                 >
                   Remove
@@ -149,7 +155,7 @@ export default function ExemptionManager({ resource, failures }: ExemptionManage
         emptyMessage="No exemptions configured"
       />
 
-      {failures.length > 0 && (
+      {available.length > 0 && (
         <AuthVisible item={resource} authVerb="patch">
           <Button
             variant="outlined"
@@ -160,21 +166,20 @@ export default function ExemptionManager({ resource, failures }: ExemptionManage
           >
             {saving ? 'Saving…' : 'Add Exemption'}
           </Button>
+          {dialogOpen && (
+            <AddExemptionsDialog
+              failures={available}
+              onClose={() => setDialogOpen(false)}
+              onApply={annotations => {
+                setDialogOpen(false);
+                patchAnnotations(
+                  Object.fromEntries(annotations.map(a => [a, 'true'])),
+                  'Exemption added.'
+                );
+              }}
+            />
+          )}
         </AuthVisible>
-      )}
-
-      {dialogOpen && (
-        <AddExemptionsDialog
-          failures={failures}
-          onClose={() => setDialogOpen(false)}
-          onApply={annotations => {
-            setDialogOpen(false);
-            patchAnnotations(
-              Object.fromEntries(annotations.map(a => [a, 'true'])),
-              'Exemption added.'
-            );
-          }}
-        />
       )}
     </SectionBox>
   );

@@ -87,6 +87,8 @@ describe('exemptions', () => {
       ['All checks', 'polaris.fairwinds.com/exempt'],
       ['Host IPC', 'polaris.fairwinds.com/hostIPCSet-exempt'],
     ]);
+    await screen.findByText('Failing Checks');
+    expect(screen.queryByText('Add Exemption')).toBeNull();
   });
 
   it('adds the selected checks', async () => {
@@ -108,6 +110,16 @@ describe('exemptions', () => {
       'next Polaris audit'
     );
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('hides already covered failures while waiting for the next audit', async () => {
+    const { resource } = makeResource('web', {
+      annotations: { 'polaris.fairwinds.com/deploymentMissingReplicas-exempt': 'true' },
+    });
+    renderWithPolaris(<InlineAuditSection resource={resource} />);
+    await userEvent.click(await screen.findByText('Add Exemption'));
+    expect(screen.queryByRole('checkbox', { name: 'Deployment Replicas' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Run as Root' })).toBeTruthy();
   });
 
   it('can exempt from all checks', async () => {

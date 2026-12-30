@@ -15,7 +15,7 @@ async function getRequests(page: Page, method: string, path: string): Promise<Ap
 }
 
 const getPanel = (page: Page, name: string) =>
-  page.getByLabel(`Polaris — ${name}`, { exact: true });
+  page.getByRole('dialog', { name: `Polaris — ${name}`, exact: true });
 const getBadge = (page: Page) => page.getByRole('button', { name: /^Polaris: \d+%$/ });
 
 test.beforeEach(async ({ page }) => {
@@ -71,7 +71,7 @@ test('every link on the Polaris pages leads to a page', async ({ page }) => {
     await page.goto(`/c/main${path}`);
     await expect(page.getByRole('heading', { name: /^Polaris — / }).first()).toBeVisible();
     await expect(page.locator('table').first()).toBeVisible();
-    const found = page.locator('main a[href], .MuiDrawer-paper[aria-label^="Polaris"] a[href]');
+    const found = page.locator('main a[href], [role="dialog"] a[href]');
     for (const href of await found.evaluateAll(all => all.map(a => a.getAttribute('href') ?? '')))
       links.add(href);
   }

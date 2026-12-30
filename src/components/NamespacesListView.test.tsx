@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
+import { useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLUGIN_NAME } from '../api/settings';
 import { headlamp, request, saveConfig } from '../testing/headlamp';
@@ -28,6 +29,28 @@ it('lists every namespace and the cluster-scoped resources', async () => {
 });
 
 describe('panel', () => {
+  it('keeps unrelated route state when opening and dismissing with Escape', async () => {
+    function CurrentRoute() {
+      const location = useLocation();
+      return <output data-testid="route">{location.search + location.hash}</output>;
+    }
+    renderWithPolaris(
+      <>
+        <CurrentRoute />
+        <NamespacesListView />
+      </>,
+      PAGE + '?filter=x&filter=y#results'
+    );
+    await userEvent.click(await screen.findByRole('button', { name: 'shop' }));
+    const panel = await screen.findByRole('dialog', { name: 'Polaris — shop' });
+    expect(panel.getAttribute('aria-modal')).toBe('true');
+    expect(screen.getByTestId('route').textContent).toBe(
+      '?filter=x&filter=y&namespace=shop#results'
+    );
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByTestId('route').textContent).toBe('?filter=x&filter=y#results');
+  });
   it('opens above the app bar with a readable title and working buttons', async () => {
     renderWithPolaris(<NamespacesListView />, PAGE);
     await userEvent.click(await screen.findByRole('button', { name: 'shop' }));
