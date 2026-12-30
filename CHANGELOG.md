@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-07-26
+
+No change to the plugin itself. This release only moved where the download is published.
+
+### Changed
+- Published from GitHub releases
+
 ## [1.0.0] - 2026-03-22
 
 First stable release. The plugin API (routes, sidebar entries, settings schema, and app bar action) is

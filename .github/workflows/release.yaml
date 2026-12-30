@@ -1,24 +1,94 @@
 name: Release
 
+# 1. Add a "## [x.y.z] - YYYY-MM-DD" section to CHANGELOG.md on main.
+# 2. Run this workflow with that version. It tags, publishes the GitHub release
+#    and opens a pull request with the new ArtifactHub metadata.
+# 3. Merge that pull request. ArtifactHub picks it up within about 30 minutes and
+#    the "ArtifactHub listing" workflow confirms it.
+
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version (e.g. 1.0.1)'
+        description: 'Release version, for example 1.1.0'
         required: true
         type: string
-  repository_dispatch:
-    types: [release]
 
 permissions:
   contents: write
   pull-requests: write
+  actions: write
+
+concurrency: release
 
 jobs:
   release:
-    uses: privilegedescalation/.github/.github/workflows/plugin-release.yaml@main
-    secrets:
-      RELEASE_APP_ID: ${{ secrets.RELEASE_APP_ID }}
-      RELEASE_APP_PRIVATE_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
-    with:
-      version: ${{ inputs.version || github.event.client_payload.version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Only release from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Run this workflow from main, not ${GITHUB_REF_NAME}."
+          exit 1
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+
+      - name: Refuse to reuse a version
+        run: |
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v${VERSION}")" ]; then
+            echo "::error::v${VERSION} is already released. Published versions never change; pick a new one."
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Set version, date, download URL and release notes
+        run: node scripts/release-metadata.mjs prepare "$VERSION"
+
+      - name: Check
+        run: |
+          pnpm run lint
+          pnpm run tsc
+          pnpm run format:check
+          pnpm run test
+          pnpm audit --audit-level=high
+
+      - name: Build and package
+        run: |
+          pnpm run build
+          pnpm run package
+          TARBALL="headlamp-polaris-${VERSION}.tar.gz"
+          tar -tzf "$TARBALL" | grep -q '/main.js$'
+          node scripts/release-metadata.mjs checksum "$(sha256sum "$TARBALL" | cut -d' ' -f1)"
+          node scripts/release-metadata.mjs check
+          echo "TARBALL=$TARBALL" >> "$GITHUB_ENV"
+
+      - name: Commit, tag and publish
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "release/v${VERSION}"
+          git commit -m "release: v${VERSION}" package.json artifacthub-pkg.yml
+          git tag "v${VERSION}"
+          git push --atomic origin "release/v${VERSION}" "refs/tags/v${VERSION}"
+          node scripts/release-metadata.mjs notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+          gh release create "v${VERSION}" "$TARBALL" --verify-tag \
+            --title "v${VERSION}" --notes-file "$RUNNER_TEMP/notes.md"
+
+      - name: Open the metadata pull request
+        run: |
+          gh workflow run ci.yaml --ref "release/v${VERSION}"
+          gh workflow run topology-hygiene.yaml --ref "release/v${VERSION}"
+          BODY="Publishes v${VERSION} on ArtifactHub. Merge with a merge commit or squash; the tag and the GitHub release already exist."
+          if ! gh pr create --base main --head "release/v${VERSION}" --title "release: v${VERSION}" --body "$BODY"; then
+            echo "::warning::This repository does not let Actions open pull requests. Open it here: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...release/v${VERSION}?expand=1"
+          fi
