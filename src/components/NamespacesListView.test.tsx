@@ -91,7 +91,10 @@ describe('panel', () => {
       'fetch',
       vi.fn().mockResolvedValue({ ok: true, json: async () => ({ AuditTime, Results }) })
     );
-    saveConfig(PLUGIN_NAME, { dashboardUrl: 'https://polaris.example.com' });
+    saveConfig(PLUGIN_NAME, {
+      dashboardCluster: 'main',
+      dashboardUrl: 'https://polaris.example.com',
+    });
     renderWithPolaris(<NamespacesListView />, `${PAGE}?namespace=shop`);
     const row = await screen.findByTestId('row-Polaris Dashboard');
     const link = within(row).getByRole('link');

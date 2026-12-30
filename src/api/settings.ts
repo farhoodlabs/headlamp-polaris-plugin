@@ -9,6 +9,8 @@ export interface PolarisSettings {
   refreshInterval?: number;
   /** Service proxy path or full URL. Empty means the default. */
   dashboardUrl?: string;
+  /** An external dashboard is authoritative only for this cluster. */
+  dashboardCluster?: string;
 }
 
 export const INTERVAL_OPTIONS = [
@@ -46,17 +48,30 @@ export function isValidDashboardUrl(url: string): boolean {
   }
 }
 
+type ResolvedSettings = PolarisSettings & { refreshInterval: number; dashboardUrl: string };
+
+/** Never implicitly reuse an external source across contexts, including legacy settings. */
+export function dashboardForCluster(settings: ResolvedSettings, cluster: string | null) {
+  if (isFullUrl(settings.dashboardUrl) && settings.dashboardCluster !== cluster) {
+    return DEFAULT_DASHBOARD_URL;
+  }
+  return settings.dashboardUrl;
+}
+
 /** Fills in legacy values and defaults, and replaces an unusable URL with the default. */
-export function resolveSettings(stored: PolarisSettings | undefined): Required<PolarisSettings> {
+export function resolveSettings(stored: PolarisSettings | undefined): ResolvedSettings {
   const interval = Number(stored?.refreshInterval ?? localStorage.getItem(LEGACY_INTERVAL_KEY));
   const url = (stored?.dashboardUrl ?? localStorage.getItem(LEGACY_URL_KEY) ?? '').trim();
   return {
-    refreshInterval: interval > 0 ? interval : DEFAULT_INTERVAL_SECONDS,
+    dashboardCluster: stored?.dashboardCluster,
+    refreshInterval: INTERVAL_OPTIONS.some(o => o.value === interval)
+      ? interval
+      : DEFAULT_INTERVAL_SECONDS,
     dashboardUrl: isValidDashboardUrl(url) ? url : DEFAULT_DASHBOARD_URL,
   };
 }
 
 /** Returns the saved settings and re-renders when the user saves new ones. */
-export function usePolarisSettings(): Required<PolarisSettings> {
+export function usePolarisSettings(): ResolvedSettings {
   return resolveSettings(useStoredSettings());
 }

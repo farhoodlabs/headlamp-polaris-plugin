@@ -125,7 +125,10 @@ describe('errors', () => {
   ])('explains status %s from a full URL', async (status, message) => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false, status });
     vi.stubGlobal('fetch', fetchMock);
-    saveConfig(PLUGIN_NAME, { dashboardUrl: 'https://polaris.example.com/' });
+    saveConfig(PLUGIN_NAME, {
+      dashboardCluster: 'main',
+      dashboardUrl: 'https://polaris.example.com/',
+    });
     renderProbe();
     await waitFor(() => expect(text()).toMatch(message));
     expect(fetchMock).toHaveBeenCalledWith('https://polaris.example.com/results.json');
@@ -143,4 +146,26 @@ it('throws outside a provider', () => {
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
   expect(() => render(<Probe />)).toThrow('within a PolarisDataProvider');
   consoleError.mockRestore();
+});
+
+it('limits a direct URL to the bound cluster and uses the service proxy elsewhere', async () => {
+  const direct = vi.fn().mockResolvedValue({ ok: true, json: async () => named('direct') });
+  vi.stubGlobal('fetch', direct);
+  const dashboardUrl = 'https://polaris.example.com';
+  saveConfig(PLUGIN_NAME, { dashboardUrl });
+  renderProbe();
+  await waitFor(() => expect(text()).toContain('main|example'));
+  expect(direct).not.toHaveBeenCalled();
+  act(() => saveConfig(PLUGIN_NAME, { dashboardUrl, dashboardCluster: 'main' }));
+  await waitFor(() => expect(text()).toContain('main|direct'));
+  request.mockResolvedValue(named('second'));
+  act(() => setCluster('other'));
+  await waitFor(() => expect(text()).toContain('other|second'));
+  expect(request).toHaveBeenLastCalledWith(expect.stringContaining('/proxy/results.json'), {
+    method: 'GET',
+    cluster: 'other',
+  });
+  act(() => setCluster('main'));
+  await waitFor(() => expect(text()).toContain('main|direct'));
+  expect(direct).toHaveBeenCalledTimes(1);
 });

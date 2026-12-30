@@ -75,3 +75,32 @@ it('shows why a test failed', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Test Connection' }));
   expect((await screen.findByRole('alert')).textContent).toContain('Access denied (403)');
 });
+
+it('requires an explicit binding and describes a direct test by origin', async () => {
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => request() });
+  vi.stubGlobal('fetch', fetchMock);
+  try {
+    const onChange = vi.fn();
+    render(
+      <SettingsPage
+        initial={{ dashboardUrl: 'https://polaris.example.com/report' }}
+        onChange={onChange}
+      />
+    );
+    const test = screen.getByRole('button', { name: 'Test Connection' });
+    expect(test).toBeDisabled();
+    await userEvent.click(screen.getByRole('combobox', { name: 'Dashboard cluster' }));
+    await userEvent.click(screen.getByRole('option', { name: 'main' }));
+    expect(onChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ dashboardCluster: 'main' })
+    );
+    await userEvent.click(test);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Connected to https://polaris.example.com'
+    );
+    await userEvent.clear(urlField());
+    expect(onChange.mock.lastCall?.[0].dashboardCluster).toBeUndefined();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -42,7 +42,7 @@ function NotAudited({ resource, auditTime }: { resource: KubeObject; auditTime: 
 
 /** Polaris results for one workload, shown on its details page. */
 export default function InlineAuditSection({ resource }: { resource: KubeObject }) {
-  const { data, error } = usePolarisDataContext();
+  const { data, error, cluster } = usePolarisDataContext();
   const { kind } = resource;
   const { name, namespace } = resource.metadata;
 
@@ -57,7 +57,15 @@ export default function InlineAuditSection({ resource }: { resource: KubeObject 
   const result = data.Results.find(
     r => r.Kind === kind && r.Name === name && r.Namespace === namespace
   );
-  if (!result) {
+  const created = Date.parse(resource.metadata.creationTimestamp ?? '');
+  const auditedCreation = Date.parse(result?.CreatedTime ?? '');
+  // Polaris may leave CreatedTime at Go's zero value or omit subsecond precision.
+  const differentObject =
+    created > Date.parse(data.AuditTime) ||
+    (Number.isFinite(created) &&
+      auditedCreation > 0 &&
+      Math.floor(created / 1000) !== Math.floor(auditedCreation / 1000));
+  if (!result || differentObject) {
     return (
       <SectionBox title="Polaris Audit">
         <NotAudited resource={resource} auditTime={data.AuditTime} />
@@ -83,6 +91,8 @@ export default function InlineAuditSection({ resource }: { resource: KubeObject 
             value: (
               <Link
                 routeName="polaris-namespaces"
+                activeCluster={cluster ?? undefined}
+                params={{ cluster: cluster ?? undefined }}
                 search={new URLSearchParams({ namespace: result.Namespace }).toString()}
               >
                 All results in {result.Namespace}

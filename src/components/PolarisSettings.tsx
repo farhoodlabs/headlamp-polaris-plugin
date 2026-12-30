@@ -10,6 +10,7 @@ import { fetchAudit } from '../api/auditStore';
 import {
   DEFAULT_DASHBOARD_URL,
   INTERVAL_OPTIONS,
+  isFullUrl,
   isValidDashboardUrl,
   PolarisSettings as Settings,
   resolveSettings,
@@ -30,7 +31,10 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
   // The settings page is outside any cluster, so the test has to ask for one.
   const clusters = Object.keys(K8s.useClustersConf() ?? {});
   const [chosenCluster, setChosenCluster] = React.useState('');
-  const cluster = clusters.includes(chosenCluster) ? chosenCluster : clusters[0] ?? '';
+  const external = isFullUrl(settings.dashboardUrl);
+  const selected = external ? settings.dashboardCluster : chosenCluster;
+  const cluster =
+    selected && clusters.includes(selected) ? selected : external ? '' : clusters[0] ?? '';
   const [testing, setTesting] = React.useState(false);
   const [result, setResult] = React.useState<{ ok: boolean; message: string } | null>(null);
 
@@ -45,7 +49,8 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
     try {
       const audit = await fetchAudit({ cluster, dashboardUrl: settings.dashboardUrl });
       const time = new Date(audit.AuditTime).toLocaleString();
-      setResult({ ok: true, message: `Connected to ${cluster}. Last audit: ${time}` });
+      const target = external ? new URL(settings.dashboardUrl).origin : cluster;
+      setResult({ ok: true, message: `Connected to ${target}. Last audit: ${time}` });
     } catch (error: unknown) {
       setResult({ ok: false, message: error instanceof Error ? error.message : String(error) });
     } finally {
@@ -82,7 +87,9 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
                 fullWidth
                 size="small"
                 value={url}
-                onChange={e => change({ dashboardUrl: e.target.value })}
+                onChange={e =>
+                  change({ dashboardUrl: e.target.value, dashboardCluster: undefined })
+                }
                 placeholder={DEFAULT_DASHBOARD_URL}
                 error={!isUrlValid}
                 helperText={
@@ -95,17 +102,28 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
             ),
           },
           {
-            name: 'Connection Test',
+            name: external ? 'Dashboard cluster' : 'Connection Test',
             value: (
               <>
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                  {clusters.length > 1 && (
+                  {(external || clusters.length > 1) && (
                     <TextField
                       select
                       size="small"
                       value={cluster}
-                      onChange={e => setChosenCluster(e.target.value)}
-                      inputProps={{ 'aria-label': 'Cluster to test' }}
+                      onChange={e =>
+                        external
+                          ? change({ dashboardUrl: url, dashboardCluster: e.target.value })
+                          : setChosenCluster(e.target.value)
+                      }
+                      helperText={
+                        external
+                          ? 'Choose the cluster this dashboard reports on. All other clusters use the default service proxy.'
+                          : undefined
+                      }
+                      inputProps={{
+                        'aria-label': external ? 'Dashboard cluster' : 'Cluster to test',
+                      }}
                     >
                       {clusters.map(name => (
                         <MenuItem key={name} value={name}>

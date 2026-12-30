@@ -1,7 +1,7 @@
 import { K8s } from '@kinvolk/headlamp-plugin/lib';
 import React from 'react';
 import { AuditState, refreshAudit, useAudit } from './auditStore';
-import { usePolarisSettings } from './settings';
+import { dashboardForCluster, usePolarisSettings } from './settings';
 
 interface PolarisDataContextValue extends AuditState {
   /** Cluster the data belongs to, or null outside a cluster */
@@ -20,9 +20,15 @@ const PolarisDataContext = React.createContext<PolarisDataContextValue | null>(n
  * Every registered component has its own provider. They all read from the same
  * store, so the audit is downloaded once, whatever the number of providers.
  */
-export function PolarisDataProvider(props: { children: React.ReactNode }) {
-  const cluster = K8s.useCluster();
-  const { dashboardUrl, refreshInterval } = usePolarisSettings();
+export function PolarisDataProvider(props: {
+  children: React.ReactNode;
+  resourceCluster?: string;
+}) {
+  const routeCluster = K8s.useCluster();
+  const cluster = props.resourceCluster || routeCluster;
+  const settings = usePolarisSettings();
+  const { refreshInterval } = settings;
+  const dashboardUrl = dashboardForCluster(settings, cluster);
   const state = useAudit(cluster ? { cluster, dashboardUrl } : null, refreshInterval);
 
   const value = React.useMemo(

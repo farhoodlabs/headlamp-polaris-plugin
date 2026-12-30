@@ -111,8 +111,17 @@ registerDetailsViewSection(({ resource }) => {
 
   return (
     <PolarisErrorBoundary>
-      <PolarisDataProvider>
-        <InlineAuditSection resource={resource} />
+      <PolarisDataProvider resourceCluster={resource.cluster}>
+        <InlineAuditSection
+          key={JSON.stringify([
+            resource.cluster,
+            resource.metadata.uid,
+            resource.kind,
+            resource.metadata.namespace,
+            resource.metadata.name,
+          ])}
+          resource={resource}
+        />
       </PolarisDataProvider>
     </PolarisErrorBoundary>
   );

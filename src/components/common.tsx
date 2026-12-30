@@ -32,9 +32,14 @@ export function SeverityLabel({ severity }: { severity: 'danger' | 'warning' }) 
 /** Name of a resource, linked to its Headlamp page if there is one for its kind. */
 export function ResourceLink(props: { kind: string; name: string; namespace?: string }) {
   const { kind, name, namespace } = props;
+  const { cluster } = usePolarisDataContext();
   if (!Router.getRoute(kind)) return <>{name}</>;
   return (
-    <Link routeName={kind} params={namespace ? { namespace, name } : { name }}>
+    <Link
+      routeName={kind}
+      activeCluster={cluster ?? undefined}
+      params={{ ...(namespace ? { namespace } : {}), name, cluster: cluster ?? undefined }}
+    >
       {name}
     </Link>
   );

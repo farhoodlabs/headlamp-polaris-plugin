@@ -161,3 +161,32 @@ describe('exemptions', () => {
     await waitFor(() => expect(screen.queryAllByRole('button')).toEqual([]));
   });
 });
+
+it('uses the drawer resource cluster for requests and navigation', async () => {
+  const { resource } = makeResource('web');
+  resource.cluster = 'other';
+  renderWithPolaris(<InlineAuditSection resource={resource} />, '/c/main/pods', resource.cluster);
+  expect(await screen.findByRole('link', { name: 'All results in shop' })).toHaveAttribute(
+    'href',
+    '/c/other/polaris/namespaces?namespace=shop'
+  );
+  expect(request).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ cluster: 'other' })
+  );
+});
+
+it.each(['2026-01-02T00:00:00Z', '2025-06-01T00:00:00Z'])(
+  'withholds old failures from a new incarnation created %s',
+  async creationTimestamp => {
+    const { resource } = makeResource('web', {
+      creationTimestamp,
+      annotations: { 'polaris.fairwinds.com/exempt': 'true' },
+    });
+    renderWithPolaris(<InlineAuditSection resource={resource} />);
+    await screen.findByText(/isn't in the latest Polaris audit/);
+    expect(screen.queryByText('Run as Root')).toBeNull();
+    expect(screen.queryByText('Add Exemption')).toBeNull();
+    expect(screen.getByText('All checks')).toBeTruthy();
+  }
+);
