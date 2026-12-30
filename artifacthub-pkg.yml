@@ -1,7 +1,7 @@
-version: 1.2.0
+version: 1.2.1
 name: headlamp-polaris
 displayName: Polaris
-digest: sha256:862f7a9f300cf722c18f8530ed1f3d0b26fbdb87df30b354a65157505e6ada1c
+digest: sha256:4c6b94e2d46fdbdeb28e366d0377d4800e20504f2aee473d8c9db8c41bc7fac7
 createdAt: '2026-12-30T00:00:00Z'
 description: Shows Fairwinds Polaris audit results in Headlamp. Adds the cluster score, the most
   serious issues, the failing checks of every namespace and workload, and exemption management.
@@ -50,31 +50,15 @@ install: |
   - A **Polaris** section in the sidebar, with an overview and the results of every namespace
   - The **results of a workload** on Deployment, StatefulSet, DaemonSet, Job and CronJob pages
 changes:
-  - kind: added
-    description: Spanish translations on supported Headlamp versions and a publisher label in plugin settings
-  - kind: added
-    description: Cluster selection for external dashboards. Select the cluster and save to reactivate an
-      existing full URL after upgrading
-  - kind: changed
-    description: Share refreshes across views, expire inactive audits and time out stalled dashboard downloads
-  - kind: changed
-    description: Preserve live exemption controls during dashboard outages and omit checks already exempted
   - kind: fixed
-    description: Use the workload's cluster and reject results from an earlier workload with the same
-      name when timestamps distinguish it
-  - kind: fixed
-    description: Show missing coverage and refresh failures instead of misleading scores
-  - kind: fixed
-    description: Validate dashboard responses and addresses and clear obsolete connection feedback
-  - kind: fixed
-    description: Give the namespace dialog an accessible name and preserve other URL filters
-  - kind: fixed
-    description: Clarify catalog filters, ignored checks and release verification
+    description: Explain how to retry after a Headlamp service proxy request returns Unauthorized (401).
+  - kind: security
+    description: Remove an unused browser polyfill that pulled elliptic into the development toolchain.
 maintainers:
   - name: farhoodlabs
     email: chris@farhood.org
 annotations:
-  headlamp/plugin/archive-url: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/download/v1.2.0/headlamp-polaris-1.2.0.tar.gz
+  headlamp/plugin/archive-url: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/download/v1.2.1/headlamp-polaris-1.2.1.tar.gz
   headlamp/plugin/version-compat: '>=0.28'
-  headlamp/plugin/archive-checksum: sha256:862f7a9f300cf722c18f8530ed1f3d0b26fbdb87df30b354a65157505e6ada1c
+  headlamp/plugin/archive-checksum: sha256:4c6b94e2d46fdbdeb28e366d0377d4800e20504f2aee473d8c9db8c41bc7fac7
   headlamp/plugin/distro-compat: in-cluster,web,desktop
