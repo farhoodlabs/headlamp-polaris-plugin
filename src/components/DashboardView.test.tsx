@@ -67,12 +67,16 @@ it('shows progress during a refresh', async () => {
   expect(screen.getByTestId('score')).toBeTruthy();
 });
 
-it('offers a retry after a failed first load', async () => {
-  request.mockRejectedValueOnce(Object.assign(new Error('x'), { status: 403 }));
+it.each([
+  [401, 'Unauthorized (401). Reopen the cluster in Headlamp and sign in if prompted, then retry.'],
+  [403, 'Access denied (403)'],
+] as const)('offers a retry after a %i on first load', async (status, message) => {
+  const reason = status === 401 ? 'Unauthorized' : 'Forbidden';
+  request.mockRejectedValueOnce(Object.assign(new Error(reason), { status }));
   renderWithPolaris(<DashboardView />);
   const alert = await screen.findByRole('alert');
-  expect(alert.textContent).toContain('Access denied (403)');
+  expect(alert.textContent).toContain(message);
   await userEvent.click(within(alert).getByRole('button', { name: 'Retry' }));
   await waitFor(() => expect(screen.getByTestId('score').textContent).toBe('57%'));
-  expect(screen.queryByText(/Access denied/)).toBeNull();
+  expect(screen.queryByText(message, { exact: false })).toBeNull();
 });

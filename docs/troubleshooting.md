@@ -18,6 +18,12 @@ kubectl get --raw /api/v1/namespaces/polaris/services/http:polaris-dashboard:80/
 
    No such container means `pluginsManager.enabled` isn't `true`. See [Install with Helm](installation.md#install-with-helm).
 
+## Unauthorized (401)
+
+Select **Retry** if the connection has recovered. If the error persists, reopen the cluster in Headlamp and sign in if prompted. Check whether another cluster view loads, then return to Polaris. Headlamp manages the session used by the service proxy.
+
+If you configured a full dashboard URL, check that dashboard's authentication settings. Requests to an external dashboard do not carry the Headlamp session.
+
 ## Access denied (403)
 
 The current user may not read the Polaris service. The most common cause is a role with the resource name `polaris-dashboard` instead of `http:polaris-dashboard:80`. Versions before 1.1.0 documented the wrong name.
