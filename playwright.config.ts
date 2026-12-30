@@ -11,6 +11,13 @@ const mounts = [
 
 const baseURL = 'http://localhost:4466';
 
+// Chrome drops its connections (ERR_NETWORK_CHANGED) when a network interface appears, and
+// Docker adds one for a container with its own network. Only Linux can share the host's.
+const network =
+  process.platform === 'linux'
+    ? '--network host --add-host host.docker.internal:127.0.0.1'
+    : '-p 4466:4466 --add-host host.docker.internal:host-gateway';
+
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.e2e.ts',
@@ -42,8 +49,8 @@ export default defineConfig({
     },
     {
       command: [
-        'docker run --rm --name headlamp-polaris-e2e -p 4466:4466',
-        '--add-host host.docker.internal:host-gateway',
+        'docker run --rm --name headlamp-polaris-e2e',
+        network,
         ...mounts.map(mount => `-v "${mount}"`),
         `ghcr.io/headlamp-k8s/headlamp:${version} -kubeconfig /kubeconfig.yaml`,
       ].join(' '),
