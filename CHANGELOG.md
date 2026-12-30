@@ -9,6 +9,12 @@ Versions that are not listed here are on the [releases page](https://github.com/
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-30
+
+### Removed
+- Remove the Polaris score badge from the Headlamp top bar. The cluster score remains on Polaris → Overview.
+- Stop downloading the audit on cluster pages that have no Polaris report.
+
 ## [1.2.1] - 2026-12-30
 
 ### Fixed

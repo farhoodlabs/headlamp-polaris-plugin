@@ -64,7 +64,7 @@ If the exemption disappears again, a tool such as Flux or Argo CD probably rever
 
 ## A score or report disappears
 
-The badge is hidden after a failed refresh or when there are no evaluated checks. The report shows the age of any cached results and offers a retry. A bookmarked namespace that has left the audit is marked as missing. Existing exemption annotations remain visible on the workload even when the dashboard is unavailable.
+Open **Polaris → Overview** for the cluster score. When no checks were evaluated, the overview explains why the score is missing. The report shows the age of any cached results and offers a retry. A bookmarked namespace that has left the audit is marked as missing. Existing exemption annotations remain visible on the workload even when the dashboard is unavailable.
 
 ## A full dashboard URL doesn't load
 

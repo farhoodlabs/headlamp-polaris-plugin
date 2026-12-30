@@ -248,16 +248,6 @@ export function hasChecks(counts: ResultCounts): boolean {
   return counts.pass + counts.warning + counts.danger > 0;
 }
 
-/** Stop at the first evaluated outcome, without recounting the audit for the badge. */
-export function hasCoverage(data: AuditData): boolean {
-  return data.Results.some(result => {
-    for (const { check } of checksOf(result)) {
-      if (check.Success || check.Severity !== 'ignore') return true;
-    }
-    return false;
-  });
-}
-
 /** Returns the score Polaris reports, or calculates it for versions that don't. */
 export function getClusterScore(data: AuditData): number {
   return data.Score ?? computeScore(countResults(data.Results));

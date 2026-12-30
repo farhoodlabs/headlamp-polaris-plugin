@@ -10,7 +10,7 @@ A full dashboard URL returns the same data in every context. Separate cache keys
 
 Keep one external URL and an explicit cluster binding in Headlamp's ConfigStore. Resolve the source before accessing the shared store. Prefer the resource cluster for workload details and links. Use the local service proxy elsewhere, including for legacy unbound settings. Reject results from before creation or with a different known creation time.
 
-Use one refresh timer per active source. Retain a validated snapshot on failure, flag it on the report, hide the badge and suppress new exemptions. Discard idle entries after a minute. Live annotations remain under the workload's own permissions.
+Use one refresh timer per active source. Retain a validated snapshot on failure, flag it on the report and suppress new exemptions. Discard idle entries after a minute. Live annotations remain under the workload's own permissions.
 
 ## Consequences
 

@@ -34,10 +34,10 @@ afterEach(() => {
 
 describe('sharing', () => {
   it('downloads the audit once for separate React trees', async () => {
-    renderProbe('badge');
+    renderProbe('details');
     renderProbe('page');
     await waitFor(() => expect(text('page')).toBe('main|example|idle|'));
-    expect(text('badge')).toBe('main|example|idle|');
+    expect(text('details')).toBe('main|example|idle|');
     renderProbe('later');
     expect(text('later')).toBe('main|example|idle|');
     expect(request).toHaveBeenCalledTimes(1);

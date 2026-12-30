@@ -45,10 +45,9 @@ install: |
 
   ## Usage
 
-  The plugin adds:
-  - The **cluster score** in the app bar
-  - A **Polaris** section in the sidebar, with an overview and the results of every namespace
-  - The **results of a workload** on Deployment, StatefulSet, DaemonSet, Job and CronJob pages
+  In the **Polaris** section of the sidebar, open **Overview** for the cluster score or
+  **Namespaces** for results by namespace. Workload results also appear on Deployment,
+  StatefulSet, DaemonSet, Job and CronJob pages.
 changes:
   - kind: fixed
     description: Explain how to retry after a Headlamp service proxy request returns Unauthorized (401).

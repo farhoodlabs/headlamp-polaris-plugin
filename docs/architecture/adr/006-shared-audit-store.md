@@ -10,6 +10,8 @@
 
 The providers also didn't notice when the user switched to another cluster.
 
+Since v1.2.2 the plugin registers no app bar action. Only report pages and supported workload sections subscribe to the audit, so browsing other cluster pages no longer starts a download.
+
 ## Decision
 
 Keep the audit in a store in the module `auditStore.ts`, with one entry per cluster and dashboard URL. `PolarisDataProvider` keeps its API and reads from the store with `useSyncExternalStore`.

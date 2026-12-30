@@ -74,7 +74,6 @@
   },
   "devDependencies": {
     "@headlamp-k8s/eslint-config": "^0.6.0",
-    "@iconify/react": "^3.2.1",
     "@kinvolk/headlamp-plugin": "^0.14.0",
     "@mui/material": "^5.18.0",
     "@playwright/test": "^1.66.1",
