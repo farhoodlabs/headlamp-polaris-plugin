@@ -47,7 +47,7 @@ If the numbers change back and forth, Polaris runs more than one dashboard pod, 
 
 ## A workload isn't in the audit
 
-- It may be newer than the audit. See above.
+- It may be newer than the audit. A replacement with the same name cannot use the previous workload's results when the creation timestamps distinguish them.
 - Polaris reports on the top-level owner. For a Job created by a CronJob, look at the CronJob.
 
 ## An exemption has no effect
@@ -56,7 +56,13 @@ Polaris reads exemptions when it runs an audit, so the results change after the 
 
 If the exemption disappears again, a tool such as Flux or Argo CD probably reverted it. Add the annotation in Git instead.
 
+## A score or report disappears
+
+The badge is hidden after a failed refresh or when there are no evaluated checks. The report shows the age of any cached results and offers a retry. A bookmarked namespace that has left the audit is marked as missing. Existing exemption annotations remain visible on the workload even when the dashboard is unavailable.
+
 ## A full dashboard URL doesn't load
+
+Choose **Dashboard cluster** and save, including after an upgrade. A full URL without a matching selection falls back to the default proxy. Test Connection uses the form before saving. If it reports a schema error, check that the service returns a Polaris audit at `/results.json`.
 
 The browser requests a full URL directly. It is blocked if:
 
@@ -66,4 +72,4 @@ The browser requests a full URL directly. It is blocked if:
 
 ## Report a problem
 
-[Open an issue](https://github.com/farhoodlabs/headlamp-polaris-plugin/issues) with the versions of Headlamp, the plugin and Polaris, and any errors in the browser console. Audit results describe the weak spots of your cluster, so don't post them in public.
+[Open an issue](https://github.com/farhoodlabs/headlamp-polaris-plugin/issues) with the versions of Headlamp, the plugin and Polaris, and a sanitized error summary. Only upload synthetic examples from the test environment. Keep cluster screenshots, network captures and raw errors private.

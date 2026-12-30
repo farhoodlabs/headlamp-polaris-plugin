@@ -9,6 +9,21 @@ Versions that are not listed here are on the [releases page](https://github.com/
 
 ## [Unreleased]
 
+### Added
+- Spanish translations on supported Headlamp versions and a publisher label in plugin settings
+- Cluster selection for external dashboards. Select the cluster and save to reactivate an existing full URL after upgrading
+
+### Changed
+- Share refreshes across views, expire inactive audits and time out stalled dashboard downloads
+- Preserve live exemption controls during dashboard outages and omit checks already exempted
+
+### Fixed
+- Use the workload's cluster and reject results from an earlier workload with the same name when timestamps distinguish it
+- Show missing coverage and refresh failures instead of misleading scores
+- Validate dashboard responses and addresses and clear obsolete connection feedback
+- Give the namespace dialog an accessible name and preserve other URL filters
+- Clarify catalog filters, ignored checks and release verification
+
 ## [1.1.0] - 2026-12-30
 
 ### Added

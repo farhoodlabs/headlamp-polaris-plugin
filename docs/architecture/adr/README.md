@@ -76,6 +76,7 @@ What becomes easier or more difficult to do because of this change?
 | [005](005-annotation-exemption-management.md) | Annotation-Based Exemption Management | Accepted | 2026-03-05 |
 | [006](006-shared-audit-store.md) | Share One Audit Through a Module-Level Store | Accepted | 2026-12-30 |
 | [007](007-settings-in-config-store.md) | Keep Settings in Headlamp's ConfigStore | Accepted | 2026-12-30 |
+| [008](008-audit-identity.md) | Bind audits to their cluster and workload | Proposed | 2026-12-30 |
 
 ## Creating a New ADR
 
