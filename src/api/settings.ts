@@ -1,4 +1,5 @@
 import { ConfigStore } from '@kinvolk/headlamp-plugin/lib';
+import type { Translate } from './i18n';
 
 /** Must equal the name in package.json, which Headlamp uses as the settings key. */
 export const PLUGIN_NAME = 'headlamp-polaris';
@@ -14,10 +15,10 @@ export interface PolarisSettings {
 }
 
 export const INTERVAL_OPTIONS = [
-  { label: '1 minute', value: 60 },
-  { label: '5 minutes', value: 300 },
-  { label: '10 minutes', value: 600 },
-  { label: '30 minutes', value: 1800 },
+  { label: (t: Translate) => t('1 minute'), value: 60 },
+  { label: (t: Translate) => t('5 minutes'), value: 300 },
+  { label: (t: Translate) => t('10 minutes'), value: 600 },
+  { label: (t: Translate) => t('30 minutes'), value: 1800 },
 ];
 
 const DEFAULT_INTERVAL_SECONDS = 300;

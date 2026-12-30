@@ -1,5 +1,6 @@
 import { ApiProxy } from '@kinvolk/headlamp-plugin/lib';
 import React from 'react';
+import { english, Translate } from './i18n';
 import { AuditData, isAuditData } from './polaris';
 import { isFullUrl, isValidDashboardUrl } from './settings';
 
@@ -16,7 +17,7 @@ export interface AuditState {
   /** Whether a request is running */
   loading: boolean;
   /** Why the last request failed, or null if it succeeded */
-  error: string | null;
+  error: AuditFailure | null;
 }
 
 interface Entry {
@@ -62,23 +63,40 @@ export function clearAudits(): void {
   entries.clear();
 }
 
-function describeError(error: unknown, url: string): string {
+// Keep shared failures language-neutral so changing the host language also
+// updates errors without another request.
+export class AuditFailure extends Error {
+  constructor(readonly describe: (t: Translate) => string) {
+    super(describe(english));
+  }
+}
+
+function describeError(error: unknown, url: string, t: Translate): string {
   const status = (error as { status?: number } | null)?.status;
   if (isFullUrl(url)) {
     if (status === 401 || status === 403) {
-      return `Access denied (${status}). Check the dashboard's authentication and CORS settings.`;
+      return t(
+        "Access denied ({{status}}). Check the dashboard's authentication and CORS settings.",
+        { status }
+      );
     }
-    if (status === 404) return 'Polaris dashboard not found (404). Check the URL in the settings.';
+    if (status === 404)
+      return t('Polaris dashboard not found (404). Check the URL in the settings.');
   } else {
     if (status === 403) {
-      return 'Access denied (403). You need "get" on "services/proxy" for the Polaris dashboard service.';
+      return t(
+        'Access denied (403). You need "get" on "services/proxy" for the Polaris dashboard service.'
+      );
     }
     if (status === 404 || status === 502 || status === 503) {
-      return `Polaris dashboard not reachable (${status}). Check that Polaris is running and that the dashboard URL in the settings is right.`;
+      return t(
+        'Polaris dashboard not reachable ({{status}}). Check that Polaris is running and that the dashboard URL in the settings is right.',
+        { status }
+      );
     }
   }
   const reason = error instanceof Error ? error.message : String(error);
-  return `Could not load Polaris results: ${reason}`;
+  return t('Could not load Polaris results: {{reason}}', { reason });
 }
 
 // Match the service proxy's two-minute budget, including reading the body.
@@ -87,7 +105,7 @@ async function fetchDirect(url: string): Promise<unknown> {
   let timer: number | undefined;
   const deadline = new Promise<never>((_, reject) => {
     timer = window.setTimeout(() => {
-      reject(new Error('Dashboard request timed out after two minutes.'));
+      reject(new AuditFailure(t => t('Dashboard request timed out after two minutes.')));
       controller.abort();
     }, 120000);
   });
@@ -109,7 +127,7 @@ async function fetchDirect(url: string): Promise<unknown> {
  * @throws Error with a message that can be shown to the user
  */
 export async function fetchAudit({ cluster, dashboardUrl }: AuditSource): Promise<AuditData> {
-  if (!isValidDashboardUrl(dashboardUrl)) throw new Error('Invalid dashboard URL.');
+  if (!isValidDashboardUrl(dashboardUrl)) throw new AuditFailure(t => t('Invalid dashboard URL.'));
   const url = `${dashboardUrl.replace(/\/+$/, '')}/results.json`;
   let body: unknown;
   try {
@@ -119,11 +137,12 @@ export async function fetchAudit({ cluster, dashboardUrl }: AuditSource): Promis
       body = await ApiProxy.request(url, { method: 'GET', cluster });
     }
   } catch (error: unknown) {
-    throw new Error(describeError(error, url));
+    if (error instanceof AuditFailure) throw error;
+    throw new AuditFailure(t => describeError(error, url, t));
   }
   if (!isAuditData(body)) {
-    throw new Error(
-      'The dashboard URL answered, but not with Polaris results. Check the settings.'
+    throw new AuditFailure(t =>
+      t('The dashboard URL answered, but not with Polaris results. Check the settings.')
     );
   }
   return body;
@@ -136,7 +155,7 @@ export function refreshAudit(source: AuditSource): Promise<AuditState> {
     window.clearTimeout(entry.timer);
     entry.request = fetchAudit(source)
       .then(data => ({ data, error: null }))
-      .catch((error: Error) => ({ error: error.message }))
+      .catch((error: AuditFailure) => ({ error }))
       .then(result => {
         entry.request = null;
         entry.completedAt = Date.now();

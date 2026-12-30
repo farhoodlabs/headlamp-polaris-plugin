@@ -8,6 +8,7 @@ import {
 import Typography from '@mui/material/Typography';
 import React from 'react';
 import { getCheckName } from '../api/checkNames';
+import { usePolarisTranslation } from '../api/i18n';
 import {
   AuditData,
   CheckFailure,
@@ -26,14 +27,17 @@ export const SUPPORTED_KINDS = ['Deployment', 'StatefulSet', 'DaemonSet', 'Job',
 
 /** Explains why a workload has no results, which is normal for new and owned workloads. */
 function NotAudited({ resource, auditTime }: { resource: KubeObject; auditTime: string }) {
+  const t = usePolarisTranslation();
   const owner = resource.metadata.ownerReferences?.find(o => o.controller);
   return (
     <Typography>
-      This {resource.kind} isn&apos;t in the latest Polaris audit, from{' '}
-      {Utils.localeDate(auditTime)}.{' '}
+      {t("This {{kind}} isn't in the latest Polaris audit, from {{time}}.", {
+        kind: resource.kind,
+        time: Utils.localeDate(auditTime),
+      })}{' '}
       {owner ? (
         <>
-          Polaris reports on its owner instead: {owner.kind}{' '}
+          {t('Polaris reports on its owner instead: {{kind}}', { kind: owner.kind })}{' '}
           <ResourceLink
             kind={owner.kind}
             name={owner.name}
@@ -42,7 +46,7 @@ function NotAudited({ resource, auditTime }: { resource: KubeObject; auditTime: 
           .
         </>
       ) : (
-        'It may have been created after that audit.'
+        t('It may have been created after that audit.')
       )}
     </Typography>
   );
@@ -67,13 +71,14 @@ function findWorkload(data: AuditData, resource: KubeObject) {
 }
 
 export default function InlineAuditSection({ resource }: { resource: KubeObject }) {
+  const t = usePolarisTranslation();
   const { data, error } = usePolarisDataContext();
   const result = data && findWorkload(data, resource);
   const failures = result ? getFailures(result) : [];
   return (
-    <SectionBox title="Polaris Audit">
+    <SectionBox title={t('Polaris Audit')}>
       {error && <AuditError error={error} />}
-      {!data && !error && <Typography>Loading Polaris audit data...</Typography>}
+      {!data && !error && <Typography>{t('Loading Polaris audit data...')}</Typography>}
       {data &&
         (result ? (
           <WorkloadReport result={result} failures={failures} auditTime={data.AuditTime} />
@@ -94,23 +99,28 @@ function WorkloadReport({
   failures: CheckFailure[];
   auditTime: string;
 }) {
+  const t = usePolarisTranslation();
   const { cluster } = usePolarisDataContext();
   const counts = countResults([result]);
   return (
     <>
       <Typography variant="body2" color="text.secondary">
-        Audited {Utils.localeDate(auditTime)}
+        {t('Audited {{time}}', { time: Utils.localeDate(auditTime) })}
       </Typography>
       {hasChecks(counts) ? (
         <NameValueTable
           rows={[
-            { name: 'Score', value: <ScoreLabel score={computeScore(counts)} /> },
+            { name: t('Score'), value: <ScoreLabel score={computeScore(counts)} /> },
             {
-              name: 'Summary',
-              value: `${counts.pass} passing, ${counts.warning} warnings, ${counts.danger} dangers`,
+              name: t('Summary'),
+              value: t('{{pass}} passing, {{warning}} warnings, {{danger}} dangers', {
+                pass: counts.pass,
+                warning: counts.warning,
+                danger: counts.danger,
+              }),
             },
             {
-              name: 'Full Report',
+              name: t('Full Report'),
               value: (
                 <Link
                   routeName="polaris-namespaces"
@@ -118,27 +128,30 @@ function WorkloadReport({
                   params={{ cluster: cluster ?? undefined }}
                   search={new URLSearchParams({ namespace: result.Namespace }).toString()}
                 >
-                  All results in {result.Namespace}
+                  {t('All results in {{namespace}}', { namespace: result.Namespace })}
                 </Link>
               ),
             },
           ]}
         />
       ) : (
-        <Typography>No checks were evaluated here.</Typography>
+        <Typography>{t('No checks were evaluated here.')}</Typography>
       )}
 
       {failures.length > 0 && (
-        <SectionBox title="Failing Checks" headerProps={{ headerStyle: 'subsection' }}>
+        <SectionBox title={t('Failing Checks')} headerProps={{ headerStyle: 'subsection' }}>
           <SimpleTable
             columns={[
-              { label: 'Check', getter: (f: CheckFailure) => getCheckName(f.checkId) },
+              { label: t('Check'), getter: (f: CheckFailure) => getCheckName(f.checkId, t) },
               {
-                label: 'Severity',
+                label: t('Severity'),
                 getter: (f: CheckFailure) => <SeverityLabel severity={f.severity} />,
               },
-              { label: 'Containers', getter: (f: CheckFailure) => f.containers.join(', ') || '—' },
-              { label: 'Message', getter: (f: CheckFailure) => f.message },
+              {
+                label: t('Containers'),
+                getter: (f: CheckFailure) => f.containers.join(', ') || '—',
+              },
+              { label: t('Message'), getter: (f: CheckFailure) => f.message },
             ]}
             data={failures}
           />

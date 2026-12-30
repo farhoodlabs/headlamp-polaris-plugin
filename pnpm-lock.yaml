@@ -12,7 +12,7 @@ overrides:
   '@storybook/react-webpack5': '-'
   storybook: '-'
   msw-storybook-addon: '-'
-  i18next-parser: '-'
+  '@kinvolk/headlamp-plugin>i18next': 26.3.4
   tar: ^8.2.3
   undici: ^7.30.5
   lodash: ^4.18.1
@@ -20,6 +20,7 @@ overrides:
   vitest: ^4.1.12
   jsdom: ^29.1.1
   '@vitest/coverage-istanbul': '-'
+  i18next-parser: '-'
 
 importers:
 
@@ -2612,8 +2613,13 @@ packages:
   i18next-browser-languagedetector@8.3.2:
     resolution: {integrity: sha512-7doIITUG/Qo7ZPcZa8aRGkGP7XfnzFJGcoy7GbKVBjwt9kOyJX278+U5rRT2Gw5b3d2wvHh9UfiU+mWib6CINA==}
 
-  i18next@23.16.8:
-    resolution: {integrity: sha512-06r/TitrM88Mg5FdUXAKL96dJMzgqLE5dv3ryBAra4KCwD9mJ4ndOTS95ZuymIGoE+2hzfdaMak2X11/es7ZWg==}
+  i18next@26.3.4:
+    resolution: {integrity: sha512-pa7m0d7pBDqGHZxljT+WPFeyFgQ7P7SciPPo1tTqYuO0z4sqADYhwnBESmmGp/wEof1inwdls/k8ZgTg8rxFHA==}
+    peerDependencies:
+      typescript: ^5 || ^6
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   ieee754@1.2.1:
     resolution: {integrity: sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA==}
@@ -5019,14 +5025,14 @@ snapshots:
       fs-extra: 11.4.1
       fuse.js: 7.5.0
       humanize-duration: 3.36.1
-      i18next: 23.16.8
+      i18next: 26.3.4(typescript@5.6.2)
       i18next-browser-languagedetector: 8.3.2
       js-base64: 3.9.11
       js-yaml: 4.3.3
       jsdom: 29.1.1
       jsonpath-plus: 10.4.0
       lodash: 4.18.1
-      material-react-table: 2.13.3(987b679af120fcd178ce8ead9c5a2298)
+      material-react-table: 2.13.3(a29dc80a1eb062700971531275d82cdf)
       monaco-editor: 0.52.2
       msw: 2.4.9(typescript@5.6.2)
       notistack: 3.0.2(csstype@3.2.4)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -5037,7 +5043,7 @@ snapshots:
       react-dom: 18.3.1(react@18.3.1)
       react-dropzone: 14.4.1(react@18.3.1)
       react-hotkeys-hook: 4.6.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      react-i18next: 15.7.4(i18next@23.16.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.6.2)
+      react-i18next: 15.7.4(i18next@26.3.4(typescript@5.6.3))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.6.2)
       react-markdown: 10.1.0(@types/react@18.3.33)(react@18.3.1)
       react-redux: 9.3.3(@types/react@18.3.33)(react@18.3.1)(redux@5.0.1)
       react-router: 5.3.4(react@18.3.1)
@@ -7546,9 +7552,9 @@ snapshots:
     dependencies:
       '@babel/runtime': 7.29.20
 
-  i18next@23.16.8:
-    dependencies:
-      '@babel/runtime': 7.29.20
+  i18next@26.3.4(typescript@5.6.2):
+    optionalDependencies:
+      typescript: 5.6.2
 
   ieee754@1.2.1: {}
 
@@ -7907,7 +7913,7 @@ snapshots:
     dependencies:
       semver: 7.8.6
 
-  material-react-table@2.13.3(987b679af120fcd178ce8ead9c5a2298):
+  material-react-table@2.13.3(a29dc80a1eb062700971531275d82cdf):
     dependencies:
       '@emotion/react': 11.14.0(@types/react@18.3.33)(react@18.3.1)
       '@emotion/styled': 11.14.1(@emotion/react@11.14.0(@types/react@19.3.4)(react@18.3.1))(@types/react@18.3.33)(react@18.3.1)
@@ -8580,11 +8586,11 @@ snapshots:
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
 
-  react-i18next@15.7.4(i18next@23.16.8)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.6.2):
+  react-i18next@15.7.4(i18next@26.3.4(typescript@5.6.3))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@5.6.2):
     dependencies:
       '@babel/runtime': 7.29.20
       html-parse-stringify: 3.1.0
-      i18next: 23.16.8
+      i18next: 26.3.4(typescript@5.6.2)
       react: 18.3.1
     optionalDependencies:
       react-dom: 18.3.1(react@18.3.1)

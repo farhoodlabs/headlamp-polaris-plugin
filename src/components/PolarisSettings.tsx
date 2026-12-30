@@ -6,7 +6,8 @@ import Button from '@mui/material/Button';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import React from 'react';
-import { fetchAudit } from '../api/auditStore';
+import { AuditFailure, fetchAudit } from '../api/auditStore';
+import { usePolarisTranslation } from '../api/i18n';
 import {
   DEFAULT_DASHBOARD_URL,
   INTERVAL_OPTIONS,
@@ -23,6 +24,7 @@ interface PolarisSettingsProps {
 }
 
 export default function PolarisSettings({ data, onDataChange }: PolarisSettingsProps) {
+  const t = usePolarisTranslation();
   const settings = resolveSettings(data);
   // The text as typed, which may not be a usable address yet.
   const url = data?.dashboardUrl ?? settings.dashboardUrl;
@@ -59,39 +61,45 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
       if (current !== generation.current) return;
       const time = new Date(audit.AuditTime).toLocaleString();
       const target = external ? new URL(settings.dashboardUrl).origin : cluster;
-      setResult({ ok: true, message: `Connected to ${target}. Last audit: ${time}` });
+      setResult({
+        ok: true,
+        message: t('Connected to {{target}}. Last audit: {{time}}', { target, time }),
+      });
     } catch (error: unknown) {
       if (current === generation.current)
-        setResult({ ok: false, message: error instanceof Error ? error.message : String(error) });
+        setResult({
+          ok: false,
+          message: error instanceof AuditFailure ? error.describe(t) : String(error),
+        });
     } finally {
       if (current === generation.current) setTesting(false);
     }
   }
 
   return (
-    <SectionBox title="Polaris Settings">
+    <SectionBox title={t('Polaris Settings')}>
       <NameValueTable
         rows={[
           {
-            name: 'Refresh Interval',
+            name: t('Refresh Interval'),
             value: (
               <TextField
                 select
                 size="small"
                 value={settings.refreshInterval}
                 onChange={e => change({ refreshInterval: Number(e.target.value) })}
-                inputProps={{ 'aria-label': 'Refresh Interval' }}
+                inputProps={{ 'aria-label': t('Refresh Interval') }}
               >
                 {INTERVAL_OPTIONS.map(({ label, value }) => (
                   <MenuItem key={value} value={value}>
-                    {label}
+                    {label(t)}
                   </MenuItem>
                 ))}
               </TextField>
             ),
           },
           {
-            name: 'Dashboard URL',
+            name: t('Dashboard URL'),
             value: (
               <TextField
                 fullWidth
@@ -104,15 +112,19 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
                 error={!isUrlValid}
                 helperText={
                   isUrlValid
-                    ? 'A service proxy path, or a full URL such as https://polaris.example.com. Leave empty for the default.'
-                    : 'Enter a path starting with / or an HTTP(S) URL without credentials, a query or a fragment. Invalid values use the default proxy.'
+                    ? t(
+                        'A service proxy path, or a full URL such as https://polaris.example.com. Leave empty for the default.'
+                      )
+                    : t(
+                        'Enter a path starting with / or an HTTP(S) URL without credentials, a query or a fragment. Invalid values use the default proxy.'
+                      )
                 }
-                inputProps={{ 'aria-label': 'Dashboard URL' }}
+                inputProps={{ 'aria-label': t('Dashboard URL') }}
               />
             ),
           },
           {
-            name: external ? 'Dashboard cluster' : 'Connection Test',
+            name: external ? t('Dashboard cluster') : t('Connection Test'),
             value: (
               <>
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
@@ -128,11 +140,13 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
                       }
                       helperText={
                         external
-                          ? 'Choose the cluster this dashboard reports on. All other clusters use the default service proxy.'
+                          ? t(
+                              'Choose the cluster this dashboard reports on. All other clusters use the default service proxy.'
+                            )
                           : undefined
                       }
                       inputProps={{
-                        'aria-label': external ? 'Dashboard cluster' : 'Cluster to test',
+                        'aria-label': external ? t('Dashboard cluster') : t('Cluster to test'),
                       }}
                     >
                       {clusters.map(name => (
@@ -147,7 +161,7 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
                     onClick={testConnection}
                     disabled={testing || !cluster || !isUrlValid}
                   >
-                    {testing ? 'Testing…' : 'Test Connection'}
+                    {testing ? t('Testing…') : t('Test Connection')}
                   </Button>
                 </Box>
                 {result && (

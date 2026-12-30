@@ -157,3 +157,13 @@ test('settings apply on Save, not while typing', async ({ page }) => {
   await page.goto('/c/main/polaris');
   await expect(page.getByText(/not reachable \(404\)/)).toBeVisible();
 });
+
+test('uses Spanish from Headlamp while keeping Kubernetes names intact', async ({ page }) => {
+  test.skip(process.env.HEADLAMP_VERSION === 'v0.28.0', 'No plugin translation hook');
+  await page.addInitScript(() => localStorage.setItem('i18nextLng', 'es'));
+  await page.goto('/c/main/polaris/namespaces?namespace=shop');
+  const panel = getPanel(page, 'shop');
+  await expect(panel.getByText('Comprobaciones fallidas', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Cerrar panel' })).toBeVisible();
+  await expect(panel.getByText('Ejecución como root').first()).toBeVisible();
+});

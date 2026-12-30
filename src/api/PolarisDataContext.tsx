@@ -1,9 +1,11 @@
 import { K8s } from '@kinvolk/headlamp-plugin/lib';
 import React from 'react';
 import { AuditState, refreshAudit, useAudit } from './auditStore';
+import { usePolarisTranslation } from './i18n';
 import { dashboardForCluster, usePolarisSettings } from './settings';
 
-interface PolarisDataContextValue extends AuditState {
+interface PolarisDataContextValue extends Omit<AuditState, 'error'> {
+  error: string | null;
   /** Cluster the data belongs to, or null outside a cluster */
   cluster: string | null;
   /** Saved dashboard URL, or the default */
@@ -31,14 +33,17 @@ export function PolarisDataProvider(props: {
   const dashboardUrl = dashboardForCluster(settings, cluster);
   const state = useAudit(cluster ? { cluster, dashboardUrl } : null, refreshInterval);
 
+  const t = usePolarisTranslation();
+  const error = state.error?.describe(t) ?? null;
   const value = React.useMemo(
     () => ({
       ...state,
+      error,
       cluster,
       dashboardUrl,
       refresh: async () => (cluster ? refreshAudit({ cluster, dashboardUrl }) : null),
     }),
-    [state, cluster, dashboardUrl]
+    [state, cluster, dashboardUrl, error]
   );
 
   return <PolarisDataContext.Provider value={value}>{props.children}</PolarisDataContext.Provider>;

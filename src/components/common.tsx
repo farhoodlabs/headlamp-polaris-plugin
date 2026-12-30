@@ -13,6 +13,7 @@ import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
 import React from 'react';
+import { Translate, usePolarisTranslation } from '../api/i18n';
 import { getScoreStatus, ResultCounts } from '../api/polaris';
 import { usePolarisDataContext } from '../api/PolarisDataContext';
 
@@ -26,7 +27,12 @@ export function ScoreLabel({ score }: { score: number }) {
 }
 
 export function SeverityLabel({ severity }: { severity: 'danger' | 'warning' }) {
-  return <StatusLabel status={severity === 'danger' ? 'error' : 'warning'}>{severity}</StatusLabel>;
+  const t = usePolarisTranslation();
+  return (
+    <StatusLabel status={severity === 'danger' ? 'error' : 'warning'}>
+      {severity === 'danger' ? t('danger') : t('warning')}
+    </StatusLabel>
+  );
 }
 
 /** Name of a resource, linked to its Headlamp page if there is one for its kind. */
@@ -46,16 +52,20 @@ export function ResourceLink(props: { kind: string; name: string; namespace?: st
 }
 
 /** Rows with the number of checks by outcome, for a NameValueTable. */
-export function countRows(counts: ResultCounts) {
+export function countRows(counts: ResultCounts, t: Translate) {
   return [
-    { name: 'Total Checks', value: String(counts.total) },
-    { name: 'Pass', value: <StatusLabel status="success">{counts.pass}</StatusLabel> },
-    { name: 'Warning', value: <StatusLabel status="warning">{counts.warning}</StatusLabel> },
-    { name: 'Danger', value: <StatusLabel status="error">{counts.danger}</StatusLabel> },
+    { name: t('Total Checks'), value: String(counts.total) },
+    { name: t('Pass'), value: <StatusLabel status="success">{counts.pass}</StatusLabel> },
+    { name: t('Warning'), value: <StatusLabel status="warning">{counts.warning}</StatusLabel> },
+    { name: t('Danger'), value: <StatusLabel status="error">{counts.danger}</StatusLabel> },
     {
-      name: 'Skipped',
+      name: t('Skipped'),
       value: (
-        <span title="Only explicit ignored failures are counted. Polaris normally omits ignored and exempted checks.">
+        <span
+          title={t(
+            'Only explicit ignored failures are counted. Polaris normally omits ignored and exempted checks.'
+          )}
+        >
           {counts.skipped}
         </span>
       ),
@@ -72,6 +82,7 @@ export function countRows(counts: ResultCounts) {
  * the button starts a new audit.
  */
 export function AuditHeader({ title }: { title: string }) {
+  const t = usePolarisTranslation();
   const { data, loading, refresh } = usePolarisDataContext();
   const [unchangedAudit, setUnchangedAudit] = React.useState<string | null>(null);
   const auditTime = data?.AuditTime ?? null;
@@ -95,16 +106,16 @@ export function AuditHeader({ title }: { title: string }) {
               color="text.secondary"
               title={Utils.localeDate(auditTime)}
             >
-              Audited {Utils.timeAgo(auditTime)} ago
+              {t('Audited {{age}} ago', { age: Utils.timeAgo(auditTime) })}
             </Typography>
           ),
           loading ? (
-            <CircularProgress key="loading" size={24} aria-label="Loading results" />
+            <CircularProgress key="loading" size={24} aria-label={t('Loading results')} />
           ) : (
             <ActionButton
               key="refresh"
-              description="Refresh results"
-              longDescription="Download the results from Polaris again"
+              description={t('Refresh results')}
+              longDescription={t('Download the results from Polaris again')}
               icon="mdi:refresh"
               onClick={handleRefresh}
             />
@@ -113,8 +124,10 @@ export function AuditHeader({ title }: { title: string }) {
       />
       {auditTime && (isOld || unchangedAudit === auditTime) && (
         <Alert severity="info" sx={{ mb: 2 }}>
-          Polaris ran this audit {Utils.timeAgo(auditTime)} ago and keeps serving it until its
-          dashboard pod restarts. Later changes to the cluster are not included.
+          {t(
+            'Polaris ran this audit {{age}} ago and keeps serving it until its dashboard pod restarts. Later changes to the cluster are not included.',
+            { age: Utils.timeAgo(auditTime) }
+          )}
         </Alert>
       )}
     </>
@@ -123,6 +136,7 @@ export function AuditHeader({ title }: { title: string }) {
 
 /** Error message with a button to try again. */
 export function AuditError({ error }: { error: string }) {
+  const t = usePolarisTranslation();
   const { loading, refresh } = usePolarisDataContext();
   return (
     <Alert
@@ -130,7 +144,7 @@ export function AuditError({ error }: { error: string }) {
       sx={{ mb: 2 }}
       action={
         <Button color="inherit" size="small" onClick={refresh} disabled={loading}>
-          {loading ? 'Retrying…' : 'Retry'}
+          {loading ? t('Retrying…') : t('Retry')}
         </Button>
       }
     >
@@ -140,9 +154,10 @@ export function AuditError({ error }: { error: string }) {
 }
 
 export function NoData() {
+  const t = usePolarisTranslation();
   return (
-    <SectionBox title="No Data">
-      <NameValueTable rows={[{ name: 'Status', value: 'No Polaris audit results found.' }]} />
+    <SectionBox title={t('No Data')}>
+      <NameValueTable rows={[{ name: t('Status'), value: t('No Polaris audit results found.') }]} />
     </SectionBox>
   );
 }

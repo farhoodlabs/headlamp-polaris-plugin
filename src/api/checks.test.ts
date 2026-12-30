@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import spanish from '../../locales/es/translation.json';
 import auditJson from '../testing/audit.json';
-import { getCheckName } from './checkNames';
+import { CHECK_NAMES, getCheckName } from './checkNames';
 import { getExemptionAnnotation, getExemptions } from './exemptions';
 import { AuditData } from './polaris';
 import { getTopIssues } from './topIssues';
@@ -8,6 +9,15 @@ import { getTopIssues } from './topIssues';
 const audit = auditJson as AuditData;
 
 describe('getCheckName', () => {
+  it('uses a localized label for every built-in check and leaves custom names alone', () => {
+    const translations: Record<string, string> = spanish;
+    for (const id of Object.keys(CHECK_NAMES)) {
+      const label = getCheckName(id, key => translations[key]);
+      expect(label).toBeTruthy();
+      expect(label).toBe(translations[getCheckName(id)]);
+    }
+    expect(getCheckName('acmeCustom', () => 'unexpected')).toBe('Acme Custom');
+  });
   it.each([
     ['runAsRootAllowed', 'Run as Root'],
     ['metadataAndInstanceMismatched', 'Instance Label Mismatch'],
