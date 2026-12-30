@@ -51,6 +51,7 @@
       "storybook": "-",
       "msw-storybook-addon": "-",
       "@kinvolk/headlamp-plugin>i18next": "26.3.4",
+      "node-stdlib-browser@1.3.1>crypto-browserify": "-",
       "tar": "^8.2.3",
       "undici": "^7.30.5",
       "lodash": "^4.18.1",
@@ -66,7 +67,10 @@
     ],
     "ignoredBuiltDependencies": [
       "msw"
-    ]
+    ],
+    "patchedDependencies": {
+      "node-stdlib-browser@1.3.1": "patches/node-stdlib-browser@1.3.1.patch"
+    }
   },
   "devDependencies": {
     "@headlamp-k8s/eslint-config": "^0.6.0",

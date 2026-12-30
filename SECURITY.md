@@ -43,4 +43,6 @@ Exposing the Polaris dashboard outside the cluster isn't recommended, because it
 
 Run `pnpm audit` to see the complete report. The Headlamp toolkit's development dependency on i18next is pinned to the [patched version](https://github.com/advisories/GHSA-6jcc-5g8w-32mx). The host provides translation services at runtime.
 
-[GHSA-848j-6mx2-7j84](https://github.com/advisories/GHSA-848j-6mx2-7j84) has no patched release of elliptic. It is installed through the toolkit's browser polyfills. The Vite configuration only enables process, buffer and stream. The plugin does not import browser cryptography. Keep this advisory visible and recheck the dependency path when the toolkit changes. See [the maintenance issue](https://github.com/farhoodlabs/headlamp-polaris-plugin/issues/249).
+The Headlamp toolkit enables the process, buffer and stream polyfills. Its dependency `node-stdlib-browser` also resolves `crypto-browserify` at startup, even though the build never requests it. That unused dependency pulls in `elliptic`, which has [no patched release](https://github.com/advisories/GHSA-848j-6mx2-7j84).
+
+For `node-stdlib-browser@1.3.1`, a pnpm override removes that dependency and a [patch](patches/node-stdlib-browser@1.3.1.patch) removes the unused lookup and alias in both module formats. When upgrading the toolkit, try removing both together. Verify a clean install, run `pnpm audit` and the build, and check the Headlamp compatibility tests before retiring the patch. See [#249](https://github.com/farhoodlabs/headlamp-polaris-plugin/issues/249).
