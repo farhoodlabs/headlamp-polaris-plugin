@@ -9,6 +9,8 @@ Versions that are not listed here are on the [releases page](https://github.com/
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-30
+
 ### Added
 - Spanish translations on supported Headlamp versions and a publisher label in plugin settings
 - Cluster selection for external dashboards. Select the cluster and save to reactivate an existing full URL after upgrading
