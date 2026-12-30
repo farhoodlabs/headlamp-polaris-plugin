@@ -137,6 +137,9 @@ test('settings apply on Save, not while typing', async ({ page }) => {
   const getStored = () => page.evaluate(() => localStorage.getItem('pluginConfigs') ?? '');
 
   await page.goto('/settings/plugins');
+  if (process.env.HEADLAMP_VERSION !== 'v0.28.0') {
+    await expect(page.getByRole('link', { name: 'Farhood Labs' })).toBeVisible();
+  }
   await page.getByRole('link', { name: 'headlamp-polaris' }).click();
   await page.getByRole('button', { name: 'Test Connection' }).click();
   await expect(page.getByText(/^Connected to main/)).toBeVisible();

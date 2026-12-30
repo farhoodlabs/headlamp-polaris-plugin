@@ -55,7 +55,7 @@ export function countRows(counts: ResultCounts) {
     {
       name: 'Skipped',
       value: (
-        <span title="Failed checks that the Polaris configuration ignores. Exempted checks are not reported at all.">
+        <span title="Only explicit ignored failures are counted. Polaris normally omits ignored and exempted checks.">
           {counts.skipped}
         </span>
       ),

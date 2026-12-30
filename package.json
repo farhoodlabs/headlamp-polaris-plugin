@@ -11,6 +11,7 @@
   },
   "homepage": "https://github.com/farhoodlabs/headlamp-polaris-plugin#readme",
   "author": "farhoodlabs",
+  "origin": "Farhood Labs",
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.32.1",
   "engines": {

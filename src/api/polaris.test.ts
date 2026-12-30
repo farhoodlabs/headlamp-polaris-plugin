@@ -22,13 +22,29 @@ const counts = (pass: number, warning: number, danger: number) => ({
   skipped: 0,
 });
 
+// Compatibility case only. Current Polaris normally omits ignored checks.
+const explicitIgnore = {
+  ...worker,
+  Results: {
+    custom: {
+      ID: 'custom',
+      Details: null,
+      Severity: 'ignore' as const,
+      Category: 'Custom',
+      Success: false,
+      Message: 'skip',
+    },
+    ...worker.Results,
+  },
+};
+
 describe('countResults', () => {
   it('counts checks on the resource, its pod and its containers', () => {
     expect(countResults([web])).toEqual({ total: 7, pass: 3, warning: 2, danger: 2, skipped: 0 });
   });
 
   it('counts ignored failures as skipped and accepts null result sets', () => {
-    expect(countResults([worker])).toEqual({
+    expect(countResults([explicitIgnore])).toEqual({
       total: 3,
       pass: 1,
       warning: 1,
@@ -48,7 +64,7 @@ describe('getFailures', () => {
   });
 
   it('leaves out ignored checks', () => {
-    expect(getFailures(worker).map(f => f.checkId)).toEqual(['deploymentMissingReplicas']);
+    expect(getFailures(explicitIgnore).map(f => f.checkId)).toEqual(['deploymentMissingReplicas']);
   });
 
   it('returns nothing for a resource without checks', () => {

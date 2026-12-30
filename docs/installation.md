@@ -1,5 +1,13 @@
 # Installation
 
+## Install on desktop
+
+1. Open the Plugin Catalog in Headlamp Desktop and search for **Polaris**.
+2. If needed and permitted by policy, turn off the official-only filter in the catalog settings. Keep the verified publisher filter enabled.
+3. Match [headlamp-polaris](https://artifacthub.io/packages/headlamp/headlamp-polaris/headlamp-polaris) to the verified Farhood Labs publisher and the farhoodlabs/headlamp-polaris-plugin source. Install and reload Headlamp. Restore the original filters.
+
+For a managed catalog, ask your administrator to install the package. In-cluster deployments use Helm or manual installation.
+
 ## Install with Helm
 
 The [Headlamp chart](https://github.com/kubernetes-sigs/headlamp/tree/main/charts/headlamp) can install plugins when Headlamp starts:

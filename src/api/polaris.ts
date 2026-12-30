@@ -192,7 +192,7 @@ export interface ResultCounts {
   pass: number;
   warning: number;
   danger: number;
-  /** Failed checks that the Polaris configuration sets to "ignore" */
+  /** Explicit ignored failures from compatible providers */
   skipped: number;
 }
 
