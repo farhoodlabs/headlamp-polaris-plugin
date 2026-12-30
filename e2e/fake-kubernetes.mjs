@@ -7,9 +7,13 @@ import { createServer } from 'node:http';
 const audit = JSON.parse(
   readFileSync(new URL('../src/testing/audit.json', import.meta.url), 'utf8')
 );
+/** @type {{method:string, path:string, body:unknown}[]} */
 const requests = [];
+/** @type {Record<string, unknown>} */
 let objects = {};
 
+/** @param {string} name
+ * @param {string} [namespace] */
 function makeMetadata(name, namespace) {
   return {
     name,
@@ -17,12 +21,12 @@ function makeMetadata(name, namespace) {
     uid: `${namespace}-${name}`,
     resourceVersion: '1',
     creationTimestamp: '2025-01-01T00:00:00Z',
-    annotations: {},
+    annotations: /** @type {Record<string,string>} */ ({}),
   };
 }
 
 function reset() {
-  const deployment = name => ({
+  const deployment = (/** @type {string} */ name) => ({
     apiVersion: 'apps/v1',
     kind: 'Deployment',
     metadata: makeMetadata(name, 'shop'),
@@ -72,18 +76,19 @@ function reset() {
 }
 
 /** Splits an API path into its collection and, if there is one, the object name. */
-function parse(path) {
+function parse(/** @type {string} */ path) {
   const match = path.match(
     /^(\/api\/v1|\/apis\/[^/]+\/[^/]+)(?:\/namespaces\/([^/]+)(?=\/))?\/([^/]+)(?:\/([^/]+))?$/
   );
   return match && { base: match[1], namespace: match[2], resource: match[3], name: match[4] };
 }
 
+/** @param {NonNullable<ReturnType<typeof parse>>} collection */
 function list({ base, namespace, resource }) {
   const items = Object.entries(objects).filter(([path]) => {
     const object = parse(path);
     return (
-      object.base === base &&
+      object?.base === base &&
       object.resource === resource &&
       (!namespace || object.namespace === namespace)
     );
@@ -97,9 +102,14 @@ function list({ base, namespace, resource }) {
 }
 
 /** JSON merge patch (RFC 7396), where null deletes a key. */
+/** @param {unknown} target
+ * @param {unknown} patch
+ * @returns {unknown} */
 function merge(target, patch) {
   if (patch === null || typeof patch !== 'object' || Array.isArray(patch)) return patch;
-  const result = { ...target };
+  /** @type {Record<string, unknown>} */
+  const result =
+    target && typeof target === 'object' && !Array.isArray(target) ? { ...target } : {};
   for (const [key, value] of Object.entries(patch)) {
     if (value === null) delete result[key];
     else result[key] = merge(result[key], value);
@@ -107,6 +117,10 @@ function merge(target, patch) {
   return result;
 }
 
+/** @param {string} method
+ * @param {string} path
+ * @param {unknown} body
+ * @returns {[number, unknown]} */
 function respond(method, path, body) {
   if (path === '/requests') return [200, requests];
   if (path === '/reset') {
@@ -114,6 +128,7 @@ function respond(method, path, body) {
     requests.length = 0;
     return [200, {}];
   }
+  const payload = body && typeof body === 'object' ? body : {};
   requests.push({ method, path, body });
 
   if (path.startsWith('/api/v1/namespaces/polaris/services/')) {
@@ -127,10 +142,10 @@ function respond(method, path, body) {
   if (path === '/api') return [200, { kind: 'APIVersions', versions: ['v1'] }];
   if (path === '/apis') return [200, { kind: 'APIGroupList', groups: [] }];
   if (path.endsWith('/selfsubjectaccessreviews'))
-    return [201, { ...body, status: { allowed: true } }];
+    return [201, { ...payload, status: { allowed: true } }];
   if (path.endsWith('/selfsubjectrulesreviews')) {
     const status = { resourceRules: [], nonResourceRules: [], incomplete: false };
-    return [201, { ...body, status }];
+    return [201, { ...payload, status }];
   }
   if (/^\/(api\/v1|apis\/[^/]+\/[^/]+)$/.test(path))
     return [200, { kind: 'APIResourceList', resources: [] }];
@@ -158,8 +173,8 @@ createServer(async (request, response) => {
   } catch {
     body = text;
   }
-  const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
-  const [status, content] = respond(request.method, path, body);
+  const path = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
+  const [status, content] = respond(request.method ?? 'GET', path, body);
   response.writeHead(status, { 'Content-Type': 'application/json' });
   response.end(JSON.stringify(content));
 })

@@ -19,7 +19,7 @@ export function getExemptions(annotations: Record<string, string> | undefined): 
     .filter(
       ([annotation, value]) => annotation.startsWith(PREFIX) && value.toLowerCase() === 'true'
     )
-    .flatMap(([annotation]) => {
+    .flatMap<Exemption>(([annotation]) => {
       if (annotation === EXEMPT_ALL) return [{ annotation, checkId: null }];
       const checkId = annotation.match(/^polaris\.fairwinds\.com\/(.+)-exempt$/)?.[1];
       return checkId ? [{ annotation, checkId }] : [];
