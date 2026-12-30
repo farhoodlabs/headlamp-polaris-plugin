@@ -148,6 +148,7 @@
   "Top Issues": "Problemas principales",
   "Topology Spread Constraint": "Restricción de distribución por topología",
   "Total Checks": "Total de comprobaciones",
+  "Unauthorized (401). Reopen the cluster in Headlamp and sign in if prompted, then retry.": "No autorizado (401). Vuelve a abrir el clúster en Headlamp e inicia sesión si se te solicita. Después, inténtalo de nuevo.",
   "Warning": "Advertencia",
   "Windows Host Process": "Proceso del host de Windows",
   "danger": "peligro",

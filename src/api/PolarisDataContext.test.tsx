@@ -119,6 +119,7 @@ describe('errors', () => {
   });
 
   it.each([
+    [401, /Access denied \(401\).*CORS/],
     [403, /Access denied \(403\).*CORS/],
     [404, /not found \(404\)/],
     [500, /HTTP 500/],

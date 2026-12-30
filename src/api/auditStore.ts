@@ -83,6 +83,11 @@ function describeError(error: unknown, url: string, t: Translate): string {
     if (status === 404)
       return t('Polaris dashboard not found (404). Check the URL in the settings.');
   } else {
+    if (status === 401) {
+      return t(
+        'Unauthorized (401). Reopen the cluster in Headlamp and sign in if prompted, then retry.'
+      );
+    }
     if (status === 403) {
       return t(
         'Access denied (403). You need "get" on "services/proxy" for the Polaris dashboard service.'
