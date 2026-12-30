@@ -1,6 +1,6 @@
 # ADR-004: Browser localStorage for User Settings
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-007](007-settings-in-config-store.md)
 **Date:** 2026-03-05
 **Deciders:** Plugin maintainers
 

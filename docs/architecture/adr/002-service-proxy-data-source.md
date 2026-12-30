@@ -15,7 +15,7 @@ Several approaches were considered for obtaining this data:
 3. Use the Polaris dashboard's REST API via Kubernetes service proxy
 4. Embed Polaris as a Go/JS library
 
-The service proxy approach uses the Kubernetes API server's built-in service proxy capability to reach the Polaris dashboard at `/api/v1/namespaces/polaris/services/polaris-dashboard:80/proxy/results.json`. This means the plugin receives pre-computed audit results without needing to understand Polaris internals.
+The service proxy approach uses the Kubernetes API server's built-in service proxy capability to reach the Polaris dashboard at `/api/v1/namespaces/polaris/services/http:polaris-dashboard:80/proxy/results.json`. This means the plugin receives pre-computed audit results without needing to understand Polaris internals.
 
 **Constraints:**
 
@@ -36,11 +36,11 @@ Use **`ApiProxy.request()`** to fetch from the Polaris dashboard service proxy a
 
 **Implementation:**
 
-- Default endpoint: `/api/v1/namespaces/polaris/services/polaris-dashboard:80/proxy/results.json`
-- URL is configurable via plugin settings stored in `localStorage` (key: `polaris-plugin-dashboard-url`)
+- Default endpoint: `/api/v1/namespaces/polaris/services/http:polaris-dashboard:80/proxy/results.json`
+- URL is configurable in the plugin settings (see ADR-007)
 - For full URLs starting with `http://` or `https://`, use browser `fetch()` directly to support external Polaris instances
-- `getPolarisApiPath()` in `polaris.ts` resolves the configured URL, with `isFullUrl()` determining the fetch strategy
-- Single fetch shared across all views via `PolarisDataProvider` (see ADR-001)
+- `fetchAudit()` in `auditStore.ts` requests the configured URL, with `isFullUrl()` determining the fetch strategy
+- Single fetch shared across all views (see ADR-006)
 
 ## Consequences
 
@@ -60,6 +60,9 @@ Use **`ApiProxy.request()`** to fetch from the Polaris dashboard service proxy a
   - **Mitigated by:** Status-code-specific error messages (403 → RBAC guidance, 404/503 → deployment guidance)
 - ❌ **Dashboard must be running continuously** - Unlike CRD-based approaches where data persists
   - **Mitigated by:** Polaris dashboard is typically deployed as a long-running service
+
+- ❌ **Results can be old** - The dashboard runs one audit and serves it until its pod restarts
+  - **Mitigated by:** The UI shows the age of the audit and says when it is old
 
 ### Neutral
 
@@ -118,11 +121,11 @@ Use **`ApiProxy.request()`** to fetch from the Polaris dashboard service proxy a
 
 - [Kubernetes Service Proxy](https://kubernetes.io/docs/tasks/access-application-cluster/access-cluster-services/)
 - [Polaris Dashboard](https://polaris.docs.fairwinds.com/dashboard/)
-- [Plugin Implementation](../../api/polaris.ts)
-- [Data Context](../../api/PolarisDataContext.tsx)
+- [Audit store](../../../src/api/auditStore.ts)
 
 ## Revision History
 
 | Date       | Author      | Change           |
 | ---------- | ----------- | ---------------- |
 | 2026-03-05 | Plugin Team | Initial decision |
+| 2026-12-30 | Plugin Team | Corrected the resource name, added the caching in Polaris |

@@ -5,6 +5,8 @@ All notable changes to the Headlamp Polaris Plugin will be documented in this fi
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+Versions that are not listed here are on the [releases page](https://github.com/privilegedescalation/headlamp-polaris-plugin/releases).
+
 ## [Unreleased]
 
 ### Added
@@ -32,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The app bar badge follows the current cluster
 - The check distribution bar shows all its segments
 - All Polaris checks have a readable name and the category that Polaris gives them
+- The documented role grants access. It had the wrong resource name, so following it gave a 403
 
 ## [1.0.1] - 2026-07-26
 
@@ -40,7 +43,7 @@ No change to the plugin itself. This release only moved where the download is pu
 ### Changed
 - Published from GitHub releases
 
-## [1.0.0] - 2026-03-22
+## [1.0.0] - 2026-03-24
 
 First stable release. The plugin API (routes, sidebar entries, settings schema, and app bar action) is
 now frozen — no breaking changes without a new major version.
@@ -64,6 +67,26 @@ now frozen — no breaking changes without a new major version.
 - **pnpm version pinned**: `packageManager` field in `package.json` pins the pnpm version used in CI (#103)
 - **GitHub Actions SHA pinning**: Renovate `pinDigests` enabled to SHA-pin all GitHub Actions (#105)
 - **ArtifactHub metadata polish**: Improved `install` instructions and `changes` section formatting (#82)
+
+## [0.7.2] - 2026-03-19
+
+### Fixed
+- The app bar badge opens the overview of the current cluster
+
+### Security
+- Updated `tar` and `undici`, which are only used for development
+
+## [0.7.1] - 2026-03-17
+
+### Fixed
+- Links include the cluster
+- The settings page is registered under the right name
+- The checksum on Artifact Hub matches the download
+
+## [0.7.0] - 2026-03-09
+
+### Fixed
+- The default address of the Polaris service, and the icon and label of the app bar badge
 
 ## [0.6.0] - 2026-03-04
 

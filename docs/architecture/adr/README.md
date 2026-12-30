@@ -4,7 +4,7 @@ This directory contains Architecture Decision Records (ADRs) for significant arc
 
 ## What is an ADR?
 
-An Architecture Decision Record (ADR) captures an important architectural decision made along with its context and consequences. AD Rs provide historical context for future developers and serve as documentation for why certain approaches were chosen.
+An Architecture Decision Record (ADR) captures an important architectural decision made along with its context and consequences. ADRs provide historical context for future developers and serve as documentation for why certain approaches were chosen.
 
 ## When to Create an ADR
 
@@ -69,11 +69,13 @@ What becomes easier or more difficult to do because of this change?
 
 | ADR                                   | Title                                  | Status   | Date       |
 | ------------------------------------- | -------------------------------------- | -------- | ---------- |
-| [001](001-react-context-for-state.md) | Use React Context for State Management | Accepted | 2026-02-12 |
+| [001](001-react-context-for-state.md) | Use React Context for State Management | Superseded by 006 | 2026-02-12 |
 | [002](002-service-proxy-data-source.md) | Service Proxy as Single Data Source | Accepted | 2026-03-05 |
 | [003](003-error-boundary-class-component.md) | Error Boundary as Class Component Exception | Accepted | 2026-03-05 |
-| [004](004-localstorage-settings.md) | Browser localStorage for User Settings | Accepted | 2026-03-05 |
+| [004](004-localstorage-settings.md) | Browser localStorage for User Settings | Superseded by 007 | 2026-03-05 |
 | [005](005-annotation-exemption-management.md) | Annotation-Based Exemption Management | Accepted | 2026-03-05 |
+| [006](006-shared-audit-store.md) | Share One Audit Through a Module-Level Store | Accepted | 2026-12-30 |
+| [007](007-settings-in-config-store.md) | Keep Settings in Headlamp's ConfigStore | Accepted | 2026-12-30 |
 
 ## Creating a New ADR
 

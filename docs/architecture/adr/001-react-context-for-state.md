@@ -1,6 +1,6 @@
 # ADR-001: Use React Context for State Management
 
-**Status:** Accepted
+**Status:** Superseded by [ADR-006](006-shared-audit-store.md)
 **Date:** 2026-02-12
 **Deciders:** Plugin maintainers
 
@@ -213,7 +213,7 @@ export function usePolarisDataContext() {
 - [React Context API](https://react.dev/reference/react/useContext)
 - [React Context Performance](https://react.dev/reference/react/useContext#optimizing-re-renders-when-passing-objects-and-functions)
 - [Headlamp Plugin Constraints](https://headlamp.dev/docs/latest/development/plugins/)
-- [Plugin Implementation](../../api/PolarisDataContext.tsx)
+- [Plugin Implementation](../../../src/api/PolarisDataContext.tsx)
 
 ## Revision History
 

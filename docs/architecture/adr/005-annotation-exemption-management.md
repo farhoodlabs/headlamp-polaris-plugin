@@ -6,7 +6,7 @@
 
 ## Context
 
-Polaris allows exempting specific workloads from audit checks. When a workload is exempt, Polaris skips all audit checks for that resource. The exemption mechanism uses the annotation `polaris.fairwinds.com/exempt=true` on the workload resource.
+Polaris allows exempting specific workloads from audit checks. When a workload is exempt, Polaris skips all audit checks for that resource. The exemption mechanism uses annotations on the workload: `polaris.fairwinds.com/exempt=true` for all checks, and `polaris.fairwinds.com/<check>-exempt=true` for one check.
 
 The plugin needs to let users manage these exemptions directly from the Headlamp UI. Several approaches were considered:
 
@@ -17,7 +17,7 @@ The plugin needs to let users manage these exemptions directly from the Headlamp
 
 **Constraints:**
 
-- Polaris only recognizes `polaris.fairwinds.com/exempt` annotations on workload resources
+- Polaris only recognizes its own annotations on workload resources
 - The plugin is otherwise read-only (this would be the only write operation)
 - Users need appropriate RBAC permissions to patch workload resources
 - Supported workload types: Deployments, StatefulSets, DaemonSets, Jobs, CronJobs
@@ -31,15 +31,14 @@ The plugin needs to let users manage these exemptions directly from the Headlamp
 
 ## Decision
 
-Use **Polaris's native annotation-based exemption mechanism**. The `ExemptionManager` component patches `polaris.fairwinds.com/exempt` annotations onto workload resources via `ApiProxy.request`.
+Use **Polaris's native annotation-based exemption mechanism**. The `ExemptionManager` component patches the annotations of the workload.
 
 **Implementation:**
 
-- `ExemptionManager` component in `ExemptionManager.tsx` provides a toggle UI for each workload
-- Exemptions are applied via `ApiProxy.request` with `method: 'PATCH'` and `Content-Type: application/strategic-merge-patch+json`
-- Patch payload sets `metadata.annotations["polaris.fairwinds.com/exempt"]` to `"true"` or removes the annotation
+- `ExemptionManager` lists the exemptions of a workload, and adds or removes them for one check or all checks
+- Changes use the `patch()` method of Headlamp's Kubernetes object, which sends a merge patch. Setting an annotation to `null` deletes it
 - This is the only write operation in the entire plugin
-- RBAC is enforced by Kubernetes - users without `patch` permission on the workload resource will receive a 403 error
+- RBAC is enforced by Kubernetes. The controls are hidden from users without `patch` permission
 
 ## Consequences
 
@@ -54,16 +53,17 @@ Use **Polaris's native annotation-based exemption mechanism**. The `ExemptionMan
 ### Negative
 
 - ❌ **Requires write RBAC on workload resources** - Users need `patch` permission on deployments, statefulsets, etc.
-  - **Mitigated by:** RBAC scoping - only users with patch permission can manage exemptions; UI shows clear error for 403
+  - **Mitigated by:** RBAC scoping - only users with patch permission can manage exemptions; the UI hides the controls from others
 - ❌ **Annotation changes not versioned or auditable** - Beyond standard Kubernetes resource history
   - **Mitigated by:** Kubernetes audit logging captures annotation patches; resource `metadata.managedFields` tracks changes
-- ❌ **Only supports full-resource exemption** - Cannot exempt individual checks (Polaris limitation)
-  - **Mitigated by:** This matches Polaris's own annotation-level granularity
+- ❌ **GitOps tools may revert the annotation** - Flux or Argo CD restore what is in Git
+  - **Mitigated by:** The dialog says so before the change
+- ❌ **No visible effect until the next audit** - See ADR-002
+  - **Mitigated by:** The confirmation says so
 
 ### Neutral
 
-- Strategic merge patch is the standard Kubernetes patching strategy for adding/removing annotations
-- The annotation key (`polaris.fairwinds.com/exempt`) is defined by Polaris and unlikely to change
+- The annotation keys are defined by Polaris and unlikely to change
 - Exemption state is stored on the workload resource itself, so it moves with the resource if migrated
 
 ## Alternatives Considered
@@ -121,7 +121,6 @@ Use **Polaris's native annotation-based exemption mechanism**. The `ExemptionMan
 
 - [Polaris Exemptions Documentation](https://polaris.docs.fairwinds.com/customization/exemptions/)
 - [Kubernetes Annotations](https://kubernetes.io/docs/concepts/overview/working-with-objects/annotations/)
-- [Strategic Merge Patch](https://kubernetes.io/docs/tasks/manage-kubernetes-resources/update-api-object-kubectl-patch/#use-a-strategic-merge-patch-to-update-a-deployment)
 - [Plugin Implementation](../../../src/components/ExemptionManager.tsx)
 
 ## Revision History
@@ -129,3 +128,4 @@ Use **Polaris's native annotation-based exemption mechanism**. The `ExemptionMan
 | Date       | Author      | Change           |
 | ---------- | ----------- | ---------------- |
 | 2026-03-05 | Plugin Team | Initial decision |
+| 2026-12-30 | Plugin Team | Exemptions per check, listing and removal |

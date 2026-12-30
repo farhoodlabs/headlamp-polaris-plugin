@@ -3,11 +3,11 @@ name: headlamp-polaris
 displayName: Polaris
 digest: sha256:1e05d079c7032cf55ebde85e116cb65b686d207f4b6a3b0f716f0af93f933e7e
 createdAt: '2026-07-26T00:00:00Z'
-description: Surfaces Fairwinds Polaris audit results inside the Headlamp UI. Shows cluster score,
-  check summary, and per-namespace drill-downs with per-resource pass/warning/danger breakdowns.
-  Data is fetched read-only via the Kubernetes service proxy to the Polaris dashboard. Requires a
-  Role granting `get` on `services/proxy` for the resource name `http:polaris-dashboard:80` in the
-  `polaris` namespace.
+description: Shows Fairwinds Polaris audit results in Headlamp. Adds the cluster score, the most
+  serious issues, the failing checks of every namespace and workload, and exemption management.
+  Requires a Role granting `get` on `services/proxy` for the resource name
+  `http:polaris-dashboard:80` in the `polaris` namespace. Exemptions also need `patch` on the
+  workload.
 license: Apache-2.0
 homeURL: https://github.com/privilegedescalation/headlamp-polaris-plugin
 appVersion: 10.1.6
@@ -34,20 +34,19 @@ install: |
 
   ### Install via Headlamp Plugin Catalog
 
-  1. Open Headlamp and navigate to **Settings → Plugin Catalog**
-  2. Search for **"Polaris"**
-  3. Click **Install** and restart Headlamp when prompted
+  1. Open the plugin catalog in Headlamp
+  2. Search for **Polaris**
+  3. Click **Install** and reload Headlamp when prompted
 
-  The plugin is sourced directly from [ArtifactHub](https://artifacthub.io/packages/headlamp/headlamp-polaris/headlamp-polaris).
+  To install with the Headlamp Helm chart, and for the permissions that users need, see
+  [Installation](https://github.com/privilegedescalation/headlamp-polaris-plugin/blob/main/docs/installation.md).
 
   ## Usage
 
-  After installation, the Polaris plugin adds:
-  - A **cluster score badge** in the Headlamp app bar
-  - A **Polaris** section in the sidebar with the full dashboard and namespace drill-downs
-  - An **inline audit panel** on Deployment, StatefulSet, DaemonSet, Job, and CronJob detail pages
-
-  For more information, see the [README](https://github.com/privilegedescalation/headlamp-polaris-plugin/blob/main/README.md).
+  The plugin adds:
+  - The **cluster score** in the app bar
+  - A **Polaris** section in the sidebar, with an overview and the results of every namespace
+  - The **results of a workload** on Deployment, StatefulSet, DaemonSet, Job and CronJob pages
 changes:
   - kind: changed
     description: Published from GitHub releases
