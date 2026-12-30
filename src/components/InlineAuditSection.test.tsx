@@ -1,9 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { refreshAudit } from '../api/auditStore';
+import { DEFAULT_DASHBOARD_URL } from '../api/settings';
 import { headlamp, request } from '../testing/headlamp';
-import { renderWithPolaris, resetPolaris, rowsOf } from '../testing/render';
+import { audit, renderWithPolaris, resetPolaris, rowsOf } from '../testing/render';
 import { KubeObject } from './common';
 import InlineAuditSection from './InlineAuditSection';
 
@@ -190,3 +192,39 @@ it.each(['2026-01-02T00:00:00Z', '2025-06-01T00:00:00Z'])(
     expect(screen.getByText('All checks')).toBeTruthy();
   }
 );
+
+it('shows no score on a workload without evaluated checks', async () => {
+  request.mockResolvedValue({
+    ...audit,
+    Results: [{ ...audit.Results[0], Results: {}, PodResult: null }],
+  });
+  renderWithPolaris(<InlineAuditSection resource={makeResource('web').resource} />);
+  await screen.findByText('No checks were evaluated here.');
+  expect(screen.queryByTestId('row-Score')).toBeNull();
+});
+
+it('keeps live exemptions available independently of audit access', async () => {
+  request.mockRejectedValue(new Error('offline'));
+  const { resource } = makeResource('web', {
+    annotations: { 'polaris.fairwinds.com/exempt': 'true' },
+  });
+  renderWithPolaris(<InlineAuditSection resource={resource} />);
+  await screen.findByRole('alert');
+  expect(screen.getByText('All checks')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Remove exemption: All checks' })).toBeTruthy();
+  expect(screen.queryByText('Add Exemption')).toBeNull();
+});
+
+it('labels a retained audit, offers Retry and disables additions until recovery', async () => {
+  renderWithPolaris(<InlineAuditSection resource={makeResource('web').resource} />);
+  await screen.findByText('Add Exemption');
+  request.mockRejectedValueOnce(new Error('offline'));
+  await act(async () => {
+    await refreshAudit({ cluster: 'main', dashboardUrl: DEFAULT_DASHBOARD_URL });
+  });
+  expect(screen.getByText(/Audited/)).toHaveTextContent(audit.AuditTime);
+  expect(screen.queryByText('Add Exemption')).toBeNull();
+  await userEvent.click(screen.getByText('Retry'));
+  await screen.findByText('Add Exemption');
+  expect(screen.queryByRole('alert')).toBeNull();
+});

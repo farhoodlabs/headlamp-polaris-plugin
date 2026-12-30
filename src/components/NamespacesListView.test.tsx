@@ -4,7 +4,7 @@ import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLUGIN_NAME } from '../api/settings';
 import { headlamp, request, saveConfig } from '../testing/headlamp';
-import { renderWithPolaris, resetPolaris, rowsOf } from '../testing/render';
+import { audit, renderWithPolaris, resetPolaris, rowsOf } from '../testing/render';
 import NamespacesListView from './NamespacesListView';
 
 vi.mock('@kinvolk/headlamp-plugin/lib', async () => (await import('../testing/headlamp')).lib);
@@ -86,11 +86,7 @@ describe('panel', () => {
     expect(screen.queryByTestId('row-Polaris Dashboard')).toBeNull();
     first.unmount();
 
-    const { AuditTime, Results } = await request();
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({ ok: true, json: async () => ({ AuditTime, Results }) })
-    );
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => audit }));
     saveConfig(PLUGIN_NAME, {
       dashboardCluster: 'main',
       dashboardUrl: 'https://polaris.example.com',
@@ -108,4 +104,24 @@ it('shows an error with a retry', async () => {
   renderWithPolaris(<NamespacesListView />, PAGE);
   expect((await screen.findByRole('alert')).textContent).toContain('boom');
   expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+});
+
+it.each(['gone', 'empty', 'ignored'])('never reports a clean audit for %s', async name => {
+  const empty = { ...audit.Results[2], Namespace: 'empty' };
+  const ignored = {
+    ...empty,
+    Namespace: 'ignored',
+    Results: {
+      custom: { Severity: 'ignore', Message: 'skip', Category: 'Custom', Success: false },
+    },
+  };
+  request.mockResolvedValue({ ...audit, Results: [empty, ignored] });
+  renderWithPolaris(<NamespacesListView />, PAGE + '?namespace=' + name);
+  const panel = await screen.findByLabelText('Polaris — ' + name);
+  expect(panel).toHaveTextContent(name === 'gone' ? /missing from/ : /No checks were evaluated/);
+  expect(panel).not.toHaveTextContent(/100%|All checks pass/);
+});
+it('still reports a real passing namespace', async () => {
+  renderWithPolaris(<NamespacesListView />, PAGE + '?namespace=billing');
+  expect(await screen.findByText('All checks pass.')).toBeTruthy();
 });

@@ -8,9 +8,10 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
 import Box from '@mui/material/Box';
 import { useTheme } from '@mui/material/styles';
+import Typography from '@mui/material/Typography';
 import React from 'react';
 import { getCheckName } from '../api/checkNames';
-import { AuditData, countResults, getClusterScore } from '../api/polaris';
+import { AuditData, countResults, getClusterScore, hasChecks } from '../api/polaris';
 import { usePolarisDataContext } from '../api/PolarisDataContext';
 import { getTopIssues, TopIssue } from '../api/topIssues';
 import { AuditError, AuditHeader, countRows, NoData, SeverityLabel } from './common';
@@ -59,15 +60,19 @@ function Overview({ data }: { data: AuditData }) {
   return (
     <>
       <SectionBox title="Cluster Score">
-        <PercentageCircle
-          data={segments}
-          total={counts.total - counts.skipped}
-          label={`${getClusterScore(data)}%`}
-        />
+        {hasChecks(counts) ? (
+          <PercentageCircle
+            data={segments}
+            total={counts.total - counts.skipped}
+            label={`${getClusterScore(data)}%`}
+          />
+        ) : (
+          <Typography>No checks were evaluated here.</Typography>
+        )}
       </SectionBox>
 
       <SectionBox title="Check Distribution">
-        <DistributionBar segments={segments} />
+        {hasChecks(counts) && <DistributionBar segments={segments} />}
         <NameValueTable rows={countRows(counts)} />
       </SectionBox>
 

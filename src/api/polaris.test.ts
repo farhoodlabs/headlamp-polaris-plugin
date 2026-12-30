@@ -95,3 +95,17 @@ it('recognises audits', () => {
   expect(isAuditData(audit)).toBe(true);
   expect([null, 'x', {}, { Results: [] }].some(isAuditData)).toBe(false);
 });
+
+it('validates all rendered fields before accepting an audit', () => {
+  expect(isAuditData({ ...audit, Score: undefined })).toBe(true);
+  for (const invalid of [
+    { AuditTime: 'invalid' },
+    { ClusterInfo: undefined },
+    { ClusterInfo: {} },
+    { Score: 101 },
+    { Results: [null] },
+    { Results: [{ ...web, Results: { broken: null } }] },
+    { Results: [{ ...web, PodResult: { Results: null, ContainerResults: [{}] } }] },
+  ])
+    expect(isAuditData({ ...audit, ...invalid })).toBe(false);
+});

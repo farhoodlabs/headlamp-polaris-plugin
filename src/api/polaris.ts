@@ -63,13 +63,69 @@ export interface AuditData {
   Score?: number;
 }
 
-/** Checks that a response really is an audit, and not for example a login page. */
-export function isAuditData(value: unknown): value is AuditData {
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validChecks(value: unknown): boolean {
   return (
-    typeof value === 'object' &&
-    value !== null &&
-    Array.isArray((value as AuditData).Results) &&
-    typeof (value as AuditData).AuditTime === 'string'
+    value === null ||
+    (record(value) &&
+      Object.values(value).every(
+        check =>
+          record(check) &&
+          typeof check.Success === 'boolean' &&
+          (check.Severity === 'danger' ||
+            check.Severity === 'warning' ||
+            check.Severity === 'ignore') &&
+          typeof check.Message === 'string' &&
+          typeof check.Category === 'string'
+      ))
+  );
+}
+
+function validResult(value: unknown): boolean {
+  if (
+    !record(value) ||
+    typeof value.Kind !== 'string' ||
+    typeof value.Name !== 'string' ||
+    typeof value.Namespace !== 'string' ||
+    !validChecks(value.Results) ||
+    (value.CreatedTime !== undefined && typeof value.CreatedTime !== 'string')
+  )
+    return false;
+  const pod = value.PodResult;
+  if (pod === null || pod === undefined) return true;
+  if (!record(pod) || !validChecks(pod.Results)) return false;
+  const containers = pod.ContainerResults;
+  return (
+    containers === null || containers === undefined ||
+    (Array.isArray(containers) &&
+      containers.every(
+        container =>
+          record(container) && typeof container.Name === 'string' && validChecks(container.Results)
+      ))
+  );
+}
+
+/** Validate the fields rendered by all views before replacing the last good snapshot. */
+export function isAuditData(value: unknown): value is AuditData {
+  if (
+    !record(value) ||
+    typeof value.AuditTime !== 'string' ||
+    !Number.isFinite(Date.parse(value.AuditTime))
+  )
+    return false;
+  const info = value.ClusterInfo;
+  const score = value.Score;
+  return (
+    record(info) &&
+    [info.Nodes, info.Pods, info.Namespaces, info.Controllers].every(
+      n => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0
+    ) &&
+    (score === undefined || (typeof score === 'number' && score >= 0 && score <= 100)) &&
+    Array.isArray(value.Results) &&
+    value.Results.every(validResult)
   );
 }
 
@@ -185,6 +241,20 @@ export function groupByNamespace(data: AuditData): Map<string, Result[]> {
 export function computeScore({ pass, warning, danger }: ResultCounts): number {
   const total = pass * 2 + warning + danger * 2;
   return total === 0 ? 100 : Math.floor(((pass * 2) / total) * 100);
+}
+
+export function hasChecks(counts: ResultCounts): boolean {
+  return counts.pass + counts.warning + counts.danger > 0;
+}
+
+/** Stop at the first evaluated outcome, without recounting the audit for the badge. */
+export function hasCoverage(data: AuditData): boolean {
+  return data.Results.some(result => {
+    for (const { check } of checksOf(result)) {
+      if (check.Success || check.Severity !== 'ignore') return true;
+    }
+    return false;
+  });
 }
 
 /** Returns the score Polaris reports, or calculates it for versions that don't. */

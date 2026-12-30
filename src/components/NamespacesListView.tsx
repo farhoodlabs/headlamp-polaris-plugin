@@ -21,6 +21,7 @@ import {
   countResults,
   getFailures,
   groupByNamespace,
+  hasChecks,
   Result,
   ResultCounts,
 } from '../api/polaris';
@@ -60,7 +61,8 @@ function getLabel(namespace: string): string {
 const SCORE_COLUMNS = [
   {
     label: 'Score',
-    getter: (row: ScoredRow) => <ScoreLabel score={row.score} />,
+    getter: (row: ScoredRow) =>
+      hasChecks(row) ? <ScoreLabel score={row.score} /> : <Typography>No checks</Typography>,
     sort: (row: ScoredRow) => row.score,
   },
   {
@@ -83,6 +85,7 @@ const SCORE_COLUMNS = [
 function NamespaceDetails({ results }: { results: Result[] }) {
   const { dashboardUrl } = usePolarisDataContext();
   const summary = scored(results);
+  if (!hasChecks(summary)) return <Typography>No checks were evaluated here.</Typography>;
   const resources: ResourceRow[] = results
     .map(result => ({ ...result, ...scored([result]) }))
     .filter(row => row.total > 0);
@@ -221,6 +224,7 @@ export default function NamespacesListView() {
 
   // The URL holds the open namespace, so that it can be linked to and Back closes it.
   const selected = new URLSearchParams(location.search).get('namespace');
+  const selectedResults = selected ? groups.get(selected) : undefined;
   function select(namespace: string | null) {
     const search = namespace ? new URLSearchParams({ namespace }).toString() : '';
     history.push({ pathname: location.pathname, search });
@@ -266,7 +270,11 @@ export default function NamespacesListView() {
       {data && selected && (
         <NamespacePanel title={`Polaris — ${getLabel(selected)}`} onClose={() => select(null)}>
           <Box onClick={handlePanelClick}>
-            <NamespaceDetails results={groups.get(selected) ?? []} />
+            {selectedResults ? (
+              <NamespaceDetails results={selectedResults} />
+            ) : (
+              <Typography>This namespace is missing from the current audit.</Typography>
+            )}
           </Box>
         </NamespacePanel>
       )}
