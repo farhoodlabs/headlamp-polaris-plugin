@@ -59,7 +59,11 @@ describe('validate', () => {
 
   it('rejects a host Headlamp cannot install from', () => {
     const url = pkg.annotations['headlamp/plugin/archive-url'].replace('github.com', 'example.com');
-    const errors = validate(withAnnotation('headlamp/plugin/archive-url', url), packageJson, realChangelog);
+    const errors = validate(
+      withAnnotation('headlamp/plugin/archive-url', url),
+      packageJson,
+      realChangelog
+    );
     expect(errors.join()).toContain('Headlamp only installs from');
   });
 

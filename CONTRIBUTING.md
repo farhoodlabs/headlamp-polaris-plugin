@@ -30,7 +30,16 @@ pnpm run build
 node scripts/check-links.mjs
 ```
 
-- Add a test that fails without your change.
+CI also runs the built plugin in the oldest supported and a recent version of Headlamp, with a fake Kubernetes API. To do the same, start Docker and run:
+
+```bash
+pnpm exec playwright install chromium
+pnpm run build && pnpm run test:e2e
+```
+
+Set `HEADLAMP_VERSION`, for example to `v0.28.0`, to use another version.
+
+- Add a test that fails without your change. Use `e2e/` for what only shows in Headlamp, such as links, layout and settings.
 - Use the test doubles in `src/testing/`. They keep MUI and the router real, because mocking those hid several bugs.
 - Never commit data from a real cluster. This repository is public, and the Topology Hygiene check looks for internal names.
 - Describe changes that users notice under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md). These lines become the release notes on Artifact Hub.
