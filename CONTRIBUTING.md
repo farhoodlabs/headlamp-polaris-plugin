@@ -1,457 +1,50 @@
-# Contributing to Headlamp Polaris Plugin
+# Contributing
 
-Thank you for your interest in contributing to the Headlamp Polaris Plugin! This document provides guidelines and instructions for contributing to the project.
+Bug reports and pull requests are welcome. For larger changes, please open an issue first.
 
-## Table of Contents
+## Set up
 
-- [Code of Conduct](#code-of-conduct)
-- [Getting Started](#getting-started)
-- [Development Workflow](#development-workflow)
-- [Branching Strategy](#branching-strategy)
-- [Commit Message Guidelines](#commit-message-guidelines)
-- [Pull Request Process](#pull-request-process)
-- [Code Style](#code-style)
-- [Testing Requirements](#testing-requirements)
-- [Documentation](#documentation)
-- [Release Process](#release-process)
-
-## Code of Conduct
-
-This project follows a standard code of conduct:
-- Be respectful and inclusive
-- Welcome newcomers and help them get started
-- Focus on constructive feedback
-- Assume good intentions
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 20 or later
-- npm or yarn
-- Access to a Kubernetes cluster with Headlamp installed (for testing)
-- Git
-
-### Development Setup
-
-1. **Fork and clone the repository:**
-   ```bash
-   git clone https://github.com/YOUR_USERNAME/headlamp-polaris-plugin.git
-   cd headlamp-polaris-plugin
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-3. **Start development mode:**
-   ```bash
-   npm start
-   # Plugin will be available at http://localhost:4466
-   ```
-
-4. **Run tests:**
-   ```bash
-   # Unit tests
-   npm test
-
-   # E2E tests (requires Headlamp instance)
-   npm run e2e
-   ```
-
-5. **Build the plugin:**
-   ```bash
-   npm run build
-   ```
-
-## Development Workflow
-
-### Feature Development
-
-1. Create a feature branch from `main`
-2. Make your changes
-3. Write/update tests
-4. Update documentation
-5. Run lint and tests locally
-6. Submit a pull request
-
-### Local Testing
-
-**Option 1: Development Mode**
-```bash
-npm start
-# Opens Headlamp at http://localhost:4466 with hot reload
-```
-
-**Option 2: Production Build**
-```bash
-npm run build
-# Plugin bundle created in dist/
-```
-
-**Option 3: E2E Testing**
-```bash
-# Set up environment (see e2e/README.md)
-export HEADLAMP_TOKEN=$(kubectl create token headlamp -n kube-system --duration=24h)
-npm run e2e
-```
-
-## Branching Strategy
-
-### Main Branch
-
-- **Purpose:** Stable, production-ready code
-- **Protection:** Only merge via pull requests
-- **Naming:** `main`
-
-### Feature Branches
-
-- **Purpose:** Development of new features or fixes
-- **Naming Convention:**
-  - Features: `feat/description` or `feature/description`
-  - Bug fixes: `fix/description`
-  - Documentation: `docs/description`
-  - Refactoring: `refactor/description`
-  - Chores: `chore/description`
-
-**Examples:**
-```bash
-feat/add-exemption-support
-fix/dark-mode-theme-colors
-docs/update-rbac-guide
-refactor/polaris-api-client
-chore/upgrade-dependencies
-```
-
-### Branching Rules
-
-**✅ ALWAYS use feature branches for:**
-- Code changes (new features, bug fixes, refactors)
-- Test updates
-- CI/CD workflow changes
-- Package updates
-
-**✅ MAY push directly to main for:**
-- Documentation-only changes (README.md, CLAUDE.md, comments)
-- Version bump commits (`package.json` + `artifacthub-pkg.yml`)
-
-**❌ NEVER push directly to main for:**
-- Any code changes to `src/`
-- Test file changes
-- Workflow changes
-- Dependency updates
-
-## Commit Message Guidelines
-
-We follow [Conventional Commits](https://www.conventionalcommits.org/) format:
-
-### Format
-
-```
-<type>(<scope>): <description>
-
-[optional body]
-
-[optional footer(s)]
-```
-
-### Types
-
-- **feat:** New feature
-- **fix:** Bug fix
-- **docs:** Documentation only
-- **style:** Code style (formatting, no logic change)
-- **refactor:** Code change that neither fixes a bug nor adds a feature
-- **perf:** Performance improvement
-- **test:** Adding or updating tests
-- **chore:** Maintenance tasks (deps, build, CI)
-- **ci:** CI/CD changes
-
-### Scope (Optional)
-
-- `api` - API-related changes
-- `ui` - UI component changes
-- `settings` - Plugin settings
-- `tests` - Test-related changes
-- `docs` - Documentation changes
-
-### Examples
+You need Node.js 22 (see `.nvmrc`) and [pnpm](https://pnpm.io/). With Corepack, `corepack enable` installs the right version of pnpm.
 
 ```bash
-feat(api): add support for custom Polaris dashboard URLs
-
-fix(ui): resolve dark mode theme color inconsistencies
-
-docs: update RBAC examples with NetworkPolicy
-
-chore: bump version to 0.3.5
-
-test(e2e): add tests for plugin settings page
+git clone https://github.com/privilegedescalation/headlamp-polaris-plugin.git
+cd headlamp-polaris-plugin
+pnpm install
+pnpm start
 ```
 
-### Footer
+`pnpm start` builds the plugin into the plugin directory of the Headlamp desktop app and rebuilds it when you change a file. Start the app, or a [Headlamp development server](https://headlamp.dev/docs/latest/development/), to see it.
 
-Add `Co-Authored-By` for pair programming or AI assistance:
+[CLAUDE.md](CLAUDE.md) describes the code structure and conventions.
 
-```
-feat: add namespace filtering to overview
+## Before you open a pull request
 
-Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
-Co-Authored-By: Happy <yesreply@happy.engineering>
-```
-
-## Pull Request Process
-
-### Before Creating a PR
-
-1. **Run all checks locally:**
-   ```bash
-   npm run build      # Verify build succeeds
-   npm run lint       # Check for linting errors
-   npm run tsc        # Type-check TypeScript
-   npm test           # Run unit tests
-   npm run format     # Format code with Prettier
-   ```
-
-2. **Update documentation:**
-   - Update README.md if you added features or changed behavior
-   - Update CLAUDE.md if you changed architecture or constraints
-   - Add/update JSDoc comments for new APIs
-
-3. **Write/update tests:**
-   - Add unit tests for new functions/components
-   - Update E2E tests if UI behavior changed
-   - Ensure all tests pass
-
-### Creating a PR
-
-1. **Push your branch:**
-   ```bash
-   git push origin feat/your-feature
-   ```
-
-2. **Create PR on GitHub:**
-   - Use a descriptive title following commit conventions
-   - Fill out the PR template (if available)
-   - Link related issues with `Fixes #123` or `Closes #456`
-
-3. **PR Title Format:**
-   ```
-   feat: add exemption management UI
-   fix: correct score calculation for skipped checks
-   docs: improve deployment guide with Helm examples
-   ```
-
-4. **PR Description Should Include:**
-   - Summary of changes
-   - Motivation and context
-   - Testing performed
-   - Screenshots (for UI changes)
-   - Breaking changes (if any)
-
-### PR Review Process
-
-1. **Automated Checks:**
-   - ✅ CI workflow (lint, type-check, build, test)
-   - ✅ E2E tests (may fail if plugin not deployed)
-
-2. **Maintainer Review:**
-   - Code quality and style
-   - Test coverage
-   - Documentation completeness
-   - Breaking changes assessment
-
-3. **Merging:**
-   - Use **merge commits** (not squash, not rebase)
-   - Delete feature branch after merge
-   - Maintainers will handle version bumps and releases
-
-## Code Style
-
-### TypeScript
-
-- **Strictness:** Full TypeScript strict mode enabled
-- **No `any`:** Use specific types or `unknown`
-- **Interfaces over types:** Prefer `interface` for object shapes
-- **Named exports:** Use named exports, not default exports
-
-### React
-
-- **Functional components:** Use function components with hooks
-- **Props interfaces:** Always define props as interfaces
-- **Headlamp components:** Use CommonComponents from Headlamp, never raw MUI
-- **No inline styles:** Use theme-aware CSS variables
-
-### Linting and Formatting
+CI runs these. All of them must pass:
 
 ```bash
-# Auto-fix linting issues
-npm run lint:fix
-
-# Format code
-npm run format
-
-# Check formatting
-npm run format:check
+pnpm run lint
+pnpm run tsc
+pnpm run format:check
+pnpm run test --coverage
+pnpm run build
+node scripts/check-links.mjs
 ```
 
-### Import Organization
+- Add a test that fails without your change.
+- Use the test doubles in `src/testing/`. They keep MUI and the router real, because mocking those hid several bugs.
+- Never commit data from a real cluster. This repository is public, and the Topology Hygiene check looks for internal names.
+- Describe changes that users notice under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md). These lines become the release notes on Artifact Hub.
+- Record decisions that shape the architecture as an [ADR](docs/architecture/adr/README.md).
 
-Imports are automatically sorted by eslint. Order:
-1. React imports
-2. Third-party libraries
-3. Headlamp plugin imports
-4. Local imports (components, API, types)
+Work on a branch, and use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages and pull request titles, for example `fix: show the score of the current cluster`. Pull requests are merged with a merge commit.
 
-Example:
-```typescript
-import React from 'react';
-import { SectionBox, StatusLabel } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
-import { usePolarisDataContext } from '../api/PolarisDataContext';
-import { computeScore } from '../api/polaris';
-```
+## Release
 
-### Naming Conventions
+Versions follow [Semantic Versioning](https://semver.org/).
 
-- **Components:** PascalCase (`DashboardView`, `PolarisSettings`)
-- **Files:** Match component name (`DashboardView.tsx`)
-- **Hooks:** Prefix with `use` (`usePolarisData`)
-- **Utilities:** camelCase (`countResults`, `computeScore`)
-- **Constants:** UPPER_SNAKE_CASE (`DASHBOARD_URL_DEFAULT`)
+1. In [CHANGELOG.md](CHANGELOG.md), rename `## [Unreleased]` to `## [x.y.z] - YYYY-MM-DD`, add a new empty `## [Unreleased]` above it, and merge that into `main`.
+2. Run the [Release workflow](https://github.com/privilegedescalation/headlamp-polaris-plugin/actions/workflows/release.yaml) from `main` with the version. It sets the version everywhere, tests, tags, publishes the archive, and opens a pull request with the new Artifact Hub metadata.
+3. Merge that pull request. Artifact Hub reads `main` about every 30 minutes, so the version can't be installed before this.
+4. The [ArtifactHub listing workflow](https://github.com/privilegedescalation/headlamp-polaris-plugin/actions/workflows/artifacthub-listing.yaml) then waits for the new version and installs it the way Headlamp does. If it fails, users can't install the release.
 
-## Testing Requirements
-
-### Unit Tests (Required)
-
-- All new functions must have unit tests
-- All bug fixes should include regression tests
-- Aim for meaningful coverage, not just numbers
-- Use descriptive test names
-
-Example:
-```typescript
-describe('countResults', () => {
-  it('counts passing, warning, and danger results correctly', () => {
-    // Test implementation
-  });
-
-  it('includes skipped checks in total count', () => {
-    // Test implementation
-  });
-});
-```
-
-### E2E Tests (Recommended)
-
-- Add E2E tests for new UI features
-- Update existing tests if behavior changes
-- See `e2e/README.md` for detailed instructions
-
-### Running Tests
-
-```bash
-# Run all unit tests
-npm test
-
-# Run tests in watch mode
-npm run test:watch
-
-# Run E2E tests
-npm run e2e
-
-# Run E2E tests in headed mode (see browser)
-npm run e2e:headed
-```
-
-## Documentation
-
-### Documentation Updates Required
-
-When making changes, update relevant documentation:
-
-#### Code Changes
-- **README.md:** User-facing features, installation, configuration
-- **CLAUDE.md:** Architecture, constraints, MCP integrations
-- **JSDoc:** All public APIs, components, hooks
-
-#### Test Changes
-- **e2e/README.md:** New test scenarios or setup changes
-
-#### Build/CI Changes
-- **README.md:** Build commands, release process
-- **.github/workflows/*.yaml:** Workflow comments
-
-### JSDoc Style
-
-Use JSDoc for all exported functions, components, and types:
-
-```typescript
-/**
- * Counts passing, warning, danger, and skipped Polaris check results.
- *
- * Skipped checks are identified by severity "ignore" with success false.
- *
- * @param data - AuditData from Polaris dashboard API
- * @returns ResultCounts with totals by status (pass/warning/danger/skipped)
- */
-export function countResults(data: AuditData): ResultCounts {
-  // Implementation
-}
-```
-
-## Release Process
-
-### Version Numbering
-
-We follow [Semantic Versioning](https://semver.org/):
-- **Major (1.0.0):** Breaking changes
-- **Minor (0.1.0):** New features, backward compatible
-- **Patch (0.0.1):** Bug fixes, backward compatible
-
-### Creating a Release
-
-**Maintainers only:**
-
-1. **Merge feature PRs to main**
-
-2. **Bump version:**
-   ```bash
-   # Edit package.json and artifacthub-pkg.yml
-   # Update version and archive-url
-   git add package.json artifacthub-pkg.yml
-   git commit -m "chore: bump version to X.Y.Z"
-   git push origin main
-   ```
-
-3. **Create and push tag:**
-   ```bash
-   git tag vX.Y.Z
-   git push origin vX.Y.Z
-   ```
-
-4. **GitHub Actions automatically:**
-   - Builds plugin tarball
-   - Creates GitHub release
-   - Uploads tarball to release
-   - Updates `artifacthub-pkg.yml` with checksum
-
-5. **ArtifactHub syncs within 30 minutes**
-
-### Pre-release Versions
-
-For testing before stable release:
-- Use `-dev.N` suffix: `v0.3.5-dev.1`
-- Follow same process as stable releases
-- Mark as "pre-release" on GitHub
-
-## Getting Help
-
-- **Questions:** Open a [GitHub Discussion](https://github.com/privilegedescalation/headlamp-polaris-plugin/discussions)
-- **Bugs:** Open a [GitHub Issue](https://github.com/privilegedescalation/headlamp-polaris-plugin/issues)
-- **E2E Testing:** See [e2e/README.md](e2e/README.md)
-- **Architecture:** See [CLAUDE.md](CLAUDE.md)
-
-## License
-
-By contributing, you agree that your contributions will be licensed under the Apache-2.0 License.
+Never change a published version or move its tag. Artifact Hub and Headlamp compare checksums, so the installation would fail. Release a new version instead.
