@@ -99,7 +99,8 @@ function validResult(value: unknown): boolean {
   if (!record(pod) || !validChecks(pod.Results)) return false;
   const containers = pod.ContainerResults;
   return (
-    containers === null || containers === undefined ||
+    containers === null ||
+    containers === undefined ||
     (Array.isArray(containers) &&
       containers.every(
         container =>

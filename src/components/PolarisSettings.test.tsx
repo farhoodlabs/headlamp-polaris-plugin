@@ -104,3 +104,22 @@ it('requires an explicit binding and describes a direct test by origin', async (
     vi.unstubAllGlobals();
   }
 });
+
+it('discards a pending test after editing the URL and clears feedback on cluster changes', async () => {
+  headlamp.clusters = ['main', 'other'];
+  let finish!: (value: unknown) => void;
+  request.mockReturnValueOnce(new Promise(resolve => (finish = resolve)));
+  render(<SettingsPage initial={{ dashboardUrl: '/first' }} />);
+  const button = screen.getByRole('button', { name: 'Test Connection' });
+  await userEvent.click(button);
+  await userEvent.type(urlField(), '-edited');
+  finish(await request());
+  await userEvent.click(screen.getByRole('combobox', { name: 'Cluster to test' }));
+  expect(screen.queryByRole('alert')).toBeNull();
+  await userEvent.click(screen.getByRole('option', { name: 'other' }));
+  await userEvent.click(button);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Connected to other');
+  await userEvent.click(screen.getByRole('combobox', { name: 'Cluster to test' }));
+  await userEvent.click(screen.getByRole('option', { name: 'main' }));
+  expect(screen.queryByRole('alert')).toBeNull();
+});

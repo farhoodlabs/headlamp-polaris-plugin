@@ -38,23 +38,33 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
   const [testing, setTesting] = React.useState(false);
   const [result, setResult] = React.useState<{ ok: boolean; message: string } | null>(null);
 
+  const generation = React.useRef(0);
+  React.useEffect(() => {
+    generation.current++;
+    setResult(null);
+    setTesting(false);
+  }, [url, cluster]);
+
   function change(values: Settings) {
     setResult(null);
     onDataChange?.({ ...data, ...values });
   }
 
   async function testConnection() {
+    const current = ++generation.current;
     setTesting(true);
     setResult(null);
     try {
       const audit = await fetchAudit({ cluster, dashboardUrl: settings.dashboardUrl });
+      if (current !== generation.current) return;
       const time = new Date(audit.AuditTime).toLocaleString();
       const target = external ? new URL(settings.dashboardUrl).origin : cluster;
       setResult({ ok: true, message: `Connected to ${target}. Last audit: ${time}` });
     } catch (error: unknown) {
-      setResult({ ok: false, message: error instanceof Error ? error.message : String(error) });
+      if (current === generation.current)
+        setResult({ ok: false, message: error instanceof Error ? error.message : String(error) });
     } finally {
-      setTesting(false);
+      if (current === generation.current) setTesting(false);
     }
   }
 
@@ -95,7 +105,7 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
                 helperText={
                   isUrlValid
                     ? 'A service proxy path, or a full URL such as https://polaris.example.com. Leave empty for the default.'
-                    : 'Enter a path that starts with / or a full http(s) URL. Until then, the default is used.'
+                    : 'Enter a path starting with / or an HTTP(S) URL without credentials, a query or a fragment. Invalid values use the default proxy.'
                 }
                 inputProps={{ 'aria-label': 'Dashboard URL' }}
               />

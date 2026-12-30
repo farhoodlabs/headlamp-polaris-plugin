@@ -1,7 +1,7 @@
 import { ApiProxy } from '@kinvolk/headlamp-plugin/lib';
 import React from 'react';
 import { AuditData, isAuditData } from './polaris';
-import { isFullUrl } from './settings';
+import { isFullUrl, isValidDashboardUrl } from './settings';
 
 /** Where an audit comes from. */
 export interface AuditSource {
@@ -21,8 +21,9 @@ export interface AuditState {
 
 interface Entry {
   state: AuditState;
-  /** Time at which the last request started */
-  requestedAt: number;
+  completedAt?: number;
+  intervalMs: number;
+  timer?: number;
   request: Promise<AuditState> | null;
   listeners: Set<() => void>;
 }
@@ -36,11 +37,15 @@ const IDLE: AuditState = { data: null, loading: false, error: null };
  */
 const entries = new Map<string, Entry>();
 
+function sourceKey(source: AuditSource) {
+  return JSON.stringify([source.cluster, source.dashboardUrl]);
+}
+
 function getEntry(source: AuditSource): Entry {
-  const key = JSON.stringify([source.cluster, source.dashboardUrl]);
+  const key = sourceKey(source);
   let entry = entries.get(key);
   if (!entry) {
-    entry = { state: IDLE, requestedAt: 0, request: null, listeners: new Set() };
+    entry = { state: IDLE, intervalMs: 0, request: null, listeners: new Set() };
     entries.set(key, entry);
   }
   return entry;
@@ -53,6 +58,7 @@ function setState(entry: Entry, state: Partial<AuditState>): void {
 
 /** Forgets all audits. For tests. */
 export function clearAudits(): void {
+  entries.forEach(entry => window.clearTimeout(entry.timer));
   entries.clear();
 }
 
@@ -75,21 +81,40 @@ function describeError(error: unknown, url: string): string {
   return `Could not load Polaris results: ${reason}`;
 }
 
+// Match the service proxy's two-minute budget, including reading the body.
+async function fetchDirect(url: string): Promise<unknown> {
+  const controller = new AbortController();
+  let timer: number | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = window.setTimeout(() => {
+      reject(new Error('Dashboard request timed out after two minutes.'));
+      controller.abort();
+    }, 120000);
+  });
+  try {
+    const download = fetch(url, { signal: controller.signal }).then(response => {
+      if (!response.ok)
+        throw Object.assign(new Error('HTTP ' + response.status), { status: response.status });
+      return response.json();
+    });
+    return await Promise.race([download, deadline]);
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 /**
  * Downloads the current audit.
  *
  * @throws Error with a message that can be shown to the user
  */
 export async function fetchAudit({ cluster, dashboardUrl }: AuditSource): Promise<AuditData> {
+  if (!isValidDashboardUrl(dashboardUrl)) throw new Error('Invalid dashboard URL.');
   const url = `${dashboardUrl.replace(/\/+$/, '')}/results.json`;
   let body: unknown;
   try {
     if (isFullUrl(url)) {
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw Object.assign(new Error(`HTTP ${response.status}`), { status: response.status });
-      }
-      body = await response.json();
+      body = await fetchDirect(url);
     } else {
       body = await ApiProxy.request(url, { method: 'GET', cluster });
     }
@@ -108,12 +133,14 @@ export async function fetchAudit({ cluster, dashboardUrl }: AuditSource): Promis
 export function refreshAudit(source: AuditSource): Promise<AuditState> {
   const entry = getEntry(source);
   if (!entry.request) {
-    entry.requestedAt = Date.now();
+    window.clearTimeout(entry.timer);
     entry.request = fetchAudit(source)
       .then(data => ({ data, error: null }))
       .catch((error: Error) => ({ error: error.message }))
       .then(result => {
         entry.request = null;
+        entry.completedAt = Date.now();
+        if (entries.get(sourceKey(source)) === entry) schedule(source, entry);
         setState(entry, { ...result, loading: false });
         return entry.state;
       });
@@ -122,51 +149,45 @@ export function refreshAudit(source: AuditSource): Promise<AuditState> {
   return entry.request;
 }
 
-/** Requests the audit unless the last successful request is recent enough. */
-function refreshIfDue(source: AuditSource, intervalMs: number): void {
-  const { state, requestedAt } = getEntry(source);
-  // Timers fire a little early or late. Without the second of slack, a timer that is
-  // early would skip its turn and double the interval.
-  const isRecent = Date.now() - requestedAt < intervalMs - 1000;
-  if (!state.data || state.error || !isRecent) refreshAudit(source);
+/** One deadline per source. Failed attempts obey the same cadence as successes. */
+function schedule(source: AuditSource, entry: Entry) {
+  window.clearTimeout(entry.timer);
+  if (!entry.listeners.size) {
+    // Allow quick navigation back without retaining inactive multi-megabyte audits indefinitely.
+    entry.timer = window.setTimeout(() => entries.delete(sourceKey(source)), 60000);
+    return;
+  }
+  if (entry.request) return;
+  const delay =
+    entry.completedAt === undefined ? 0 : entry.completedAt + entry.intervalMs - Date.now();
+  if (delay <= 0) {
+    void refreshAudit(source);
+  } else {
+    entry.timer = window.setTimeout(() => refreshAudit(source), delay);
+  }
 }
 
-/**
- * Subscribes to the audit of a cluster and keeps it up to date.
- *
- * @param source - Where to read it from, or null outside a cluster
- * @param intervalSeconds - Time between refreshes
- */
+/** A force refresh always joins the current download or starts immediately. */
 export function useAudit(source: AuditSource | null, intervalSeconds: number): AuditState {
   const cluster = source?.cluster;
   const dashboardUrl = source?.dashboardUrl;
-  const current = React.useMemo(
-    () => (cluster && dashboardUrl ? { cluster, dashboardUrl } : null),
-    [cluster, dashboardUrl]
-  );
-
   const subscribe = React.useCallback(
     (listener: () => void) => {
-      if (!current) return () => {};
-      const { listeners } = getEntry(current);
-      listeners.add(listener);
+      if (!cluster || !dashboardUrl) return () => {};
+      const current = { cluster, dashboardUrl };
+      const entry = getEntry(current);
+      entry.listeners.add(listener);
+      entry.intervalMs = intervalSeconds * 1000;
+      schedule(current, entry);
       return () => {
-        listeners.delete(listener);
+        entry.listeners.delete(listener);
+        if (!entry.listeners.size && entries.get(sourceKey(current)) === entry)
+          schedule(current, entry);
       };
     },
-    [current]
+    [cluster, dashboardUrl, intervalSeconds]
   );
-  const state = React.useSyncExternalStore(subscribe, () =>
-    current ? getEntry(current).state : IDLE
+  return React.useSyncExternalStore(subscribe, () =>
+    source ? entries.get(sourceKey(source))?.state ?? IDLE : IDLE
   );
-
-  React.useEffect(() => {
-    if (!current) return;
-    const intervalMs = intervalSeconds * 1000;
-    refreshIfDue(current, intervalMs);
-    const timer = window.setInterval(() => refreshIfDue(current, intervalMs), intervalMs);
-    return () => window.clearInterval(timer);
-  }, [current, intervalSeconds]);
-
-  return state;
 }

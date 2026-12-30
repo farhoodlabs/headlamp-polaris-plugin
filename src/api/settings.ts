@@ -39,10 +39,12 @@ export function isFullUrl(url: string): boolean {
 
 /** Accepts http(s) URLs and absolute paths. The value is used as a link target. */
 export function isValidDashboardUrl(url: string): boolean {
+  if (/[?#\\\s]/.test(url)) return false;
   if (/^\/(?!\/)/.test(url)) return true;
   if (!isFullUrl(url)) return false;
   try {
-    return new URL(url).hostname !== '';
+    const { hostname, username, password } = new URL(url);
+    return !!hostname && !username && !password;
   } catch {
     return false;
   }
