@@ -54,6 +54,9 @@ jobs:
       - name: Set version, date, download URL and release notes
         run: node scripts/release-metadata.mjs prepare "$VERSION"
 
+      - name: Validate Headlamp translations
+        run: pnpm run i18n --check
+
       - name: Check
         run: |
           pnpm run lint
@@ -67,7 +70,7 @@ jobs:
           pnpm run build
           pnpm run package
           TARBALL="headlamp-polaris-${VERSION}.tar.gz"
-          tar -tzf "$TARBALL" | grep -q '/main.js$'
+          node scripts/check-package.mjs
           node scripts/release-metadata.mjs checksum "$(sha256sum "$TARBALL" | cut -d' ' -f1)"
           node scripts/release-metadata.mjs check
           echo "TARBALL=$TARBALL" >> "$GITHUB_ENV"

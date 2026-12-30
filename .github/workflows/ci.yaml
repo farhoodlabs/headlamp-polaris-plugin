@@ -36,6 +36,9 @@ jobs:
       - name: Links in the documentation
         run: node scripts/check-links.mjs
 
+      - name: Validate Headlamp translations
+        run: pnpm run i18n --check
+
       - name: Lint
         run: pnpm run lint
 
@@ -49,7 +52,7 @@ jobs:
         run: pnpm run test --coverage
 
       - name: Build and package
-        run: pnpm run build && pnpm run package
+        run: pnpm run build && pnpm run package && node scripts/check-package.mjs
 
       - name: Security audit
         run: pnpm audit --audit-level=high
@@ -61,8 +64,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The oldest version we support (version-compat in artifacthub-pkg.yml) and a recent one.
-        version: [v0.28.0, v0.47.0]
+        # Minimum version, intermediate versions and a recent release.
+        version: [v0.28.0, v0.42.0, v0.46.0, v0.47.0]
     env:
       HEADLAMP_VERSION: ${{ matrix.version }}
     steps:
@@ -87,11 +90,3 @@ jobs:
 
       - name: Test in Headlamp
         run: pnpm run test:e2e
-
-      - name: Keep traces of failed tests
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: traces-${{ matrix.version }}
-          path: test-results/
-          retention-days: 7
