@@ -1,7 +1,7 @@
-version: 1.2.1
+version: 1.2.2
 name: headlamp-polaris
 displayName: Polaris
-digest: sha256:4c6b94e2d46fdbdeb28e366d0377d4800e20504f2aee473d8c9db8c41bc7fac7
+digest: sha256:f4ec286410557fb5647a6f7e21abd1a79d112138140c82e11b9c6b992f9fda1b
 createdAt: '2026-12-30T00:00:00Z'
 description: Shows Fairwinds Polaris audit results in Headlamp. Adds the cluster score, the most
   serious issues, the failing checks of every namespace and workload, and exemption management.
@@ -49,15 +49,16 @@ install: |
   **Namespaces** for results by namespace. Workload results also appear on Deployment,
   StatefulSet, DaemonSet, Job and CronJob pages.
 changes:
-  - kind: fixed
-    description: Explain how to retry after a Headlamp service proxy request returns Unauthorized (401).
-  - kind: security
-    description: Remove an unused browser polyfill that pulled elliptic into the development toolchain.
+  - kind: removed
+    description: Remove the Polaris score badge from the Headlamp top bar. The cluster score remains on
+      Polaris → Overview.
+  - kind: removed
+    description: Stop downloading the audit on cluster pages that have no Polaris report.
 maintainers:
   - name: farhoodlabs
     email: chris@farhood.org
 annotations:
-  headlamp/plugin/archive-url: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/download/v1.2.1/headlamp-polaris-1.2.1.tar.gz
+  headlamp/plugin/archive-url: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/download/v1.2.2/headlamp-polaris-1.2.2.tar.gz
   headlamp/plugin/version-compat: '>=0.28'
-  headlamp/plugin/archive-checksum: sha256:4c6b94e2d46fdbdeb28e366d0377d4800e20504f2aee473d8c9db8c41bc7fac7
+  headlamp/plugin/archive-checksum: sha256:f4ec286410557fb5647a6f7e21abd1a79d112138140c82e11b9c6b992f9fda1b
   headlamp/plugin/distro-compat: in-cluster,web,desktop
