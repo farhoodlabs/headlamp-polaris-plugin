@@ -1,0 +1,40 @@
+diff --git a/cjs/index.js b/cjs/index.js
+index 4f8c41040f5406f6204a8fc6fc6cbde5ab303038..5388fd3f2c8c1deb280d61557f73a7fe050f8f70 100644
+--- a/cjs/index.js
++++ b/cjs/index.js
+@@ -53,7 +53,6 @@ const child_process = resolvePath('./mock/empty.js');
+ const cluster = resolvePath('./mock/empty.js');
+ const _console = resolvePath('console-browserify');
+ const constants = resolvePath('constants-browserify');
+-const crypto = resolvePath('crypto-browserify');
+ const dgram = resolvePath('./mock/empty.js');
+ const dns = resolvePath('./mock/empty.js');
+ const domain = resolvePath('domain-browser');
+@@ -94,7 +93,6 @@ const packages = {
+   cluster,
+   console: _console,
+   constants,
+-  crypto,
+   dgram,
+   dns,
+   domain,
+diff --git a/esm/index.js b/esm/index.js
+index 744e1f0ec2350dae8b2f4c3e470608e5bee6f565..7aa46414c928fc9951d9264a46eeb34ef509478d 100644
+--- a/esm/index.js
++++ b/esm/index.js
+@@ -46,7 +46,6 @@ const child_process = resolvePath('./mock/empty.js');
+ const cluster = resolvePath('./mock/empty.js');
+ const _console = resolvePath('console-browserify');
+ const constants = resolvePath('constants-browserify');
+-const crypto = resolvePath('crypto-browserify');
+ const dgram = resolvePath('./mock/empty.js');
+ const dns = resolvePath('./mock/empty.js');
+ const domain = resolvePath('domain-browser');
+@@ -87,7 +86,6 @@ const packages = {
+   cluster,
+   console: _console,
+   constants,
+-  crypto,
+   dgram,
+   dns,
+   domain,
