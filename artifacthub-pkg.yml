@@ -1,8 +1,8 @@
-version: 1.0.1
+version: 1.1.0
 name: headlamp-polaris
 displayName: Polaris
-digest: sha256:1e05d079c7032cf55ebde85e116cb65b686d207f4b6a3b0f716f0af93f933e7e
-createdAt: '2026-07-26T00:00:00Z'
+digest: sha256:5faa8d0a2f3cb2ffcb8d33b6552c3f206bb6eeb44d408aefbc6c0754d34f0ce3
+createdAt: '2026-12-30T00:00:00Z'
 description: Shows Fairwinds Polaris audit results in Headlamp. Adds the cluster score, the most
   serious issues, the failing checks of every namespace and workload, and exemption management.
   Requires a Role granting `get` on `services/proxy` for the resource name
@@ -48,13 +48,59 @@ install: |
   - A **Polaris** section in the sidebar, with an overview and the results of every namespace
   - The **results of a workload** on Deployment, StatefulSet, DaemonSet, Job and CronJob pages
 changes:
+  - kind: added
+    description: Cluster-scoped resources, such as ClusterRoles, are listed on the Namespaces page
+  - kind: added
+    description: The namespace panel shows which checks fail, with messages and links to the resources
+  - kind: added
+    description: Exemptions on a workload are listed and can be removed
+  - kind: added
+    description: The Namespaces tables can be sorted, and start with the lowest score
+  - kind: added
+    description: The Overview and Namespaces pages show the age of the audit, and say when Polaris is
+      serving an old one
+  - kind: added
+    description: The connection test in the settings can be run against any cluster
   - kind: changed
-    description: Published from GitHub releases
+    description: Scores use the Polaris formula, so they match the Polaris dashboard. Most scores will
+      go up, because warnings count half as much as dangers
+  - kind: changed
+    description: Settings apply when you press Save. Settings from earlier versions are kept
+  - kind: changed
+    description: All parts of the plugin share one download of the audit
+  - kind: changed
+    description: Exemption controls are hidden from users who can't patch the workload
+  - kind: changed
+    description: '"Affected Workloads" is now "Affected Resources", and counts each resource once
+      instead of once per container'
+  - kind: changed
+    description: Requires Headlamp 0.28 or later
+  - kind: changed
+    description: The project moved to https://github.com/farhoodlabs/headlamp-polaris-plugin.
+      Installations keep working, because the Artifact Hub address stays the same
+  - kind: fixed
+    description: Links to the namespace report no longer lead to a "page doesn't exist" error
+  - kind: fixed
+    description: The title and buttons of the namespace panel are no longer hidden behind the app bar
+  - kind: fixed
+    description: Failures of the workload itself, such as missing replicas, are listed and can be exempted
+  - kind: fixed
+    description: Workload pages say why there are no results, instead of asking to install Polaris
+  - kind: fixed
+    description: Errors can be retried, and explain 403 and 404 responses from external dashboard URLs
+  - kind: fixed
+    description: The app bar badge follows the current cluster
+  - kind: fixed
+    description: The check distribution bar shows all its segments
+  - kind: fixed
+    description: All Polaris checks have a readable name and the category that Polaris gives them
+  - kind: fixed
+    description: The documented role grants access. It had the wrong resource name, so following it gave a 403
 maintainers:
   - name: farhoodlabs
     email: chris@farhood.org
 annotations:
-  headlamp/plugin/archive-url: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/download/v1.0.1/headlamp-polaris-1.0.1.tar.gz
+  headlamp/plugin/archive-url: https://github.com/farhoodlabs/headlamp-polaris-plugin/releases/download/v1.1.0/headlamp-polaris-1.1.0.tar.gz
   headlamp/plugin/version-compat: '>=0.28'
-  headlamp/plugin/archive-checksum: sha256:1e05d079c7032cf55ebde85e116cb65b686d207f4b6a3b0f716f0af93f933e7e
+  headlamp/plugin/archive-checksum: sha256:5faa8d0a2f3cb2ffcb8d33b6552c3f206bb6eeb44d408aefbc6c0754d34f0ce3
   headlamp/plugin/distro-compat: in-cluster,web,desktop
