@@ -15,7 +15,7 @@ async function getRequests(page: Page, method: string, path: string): Promise<Ap
 }
 
 const getPanel = (page: Page, name: string) =>
-  page.getByLabel(`Polaris — ${name}`, { exact: true });
+  page.getByRole('dialog', { name: `Polaris — ${name}`, exact: true });
 const getBadge = (page: Page) => page.getByRole('button', { name: /^Polaris: \d+%$/ });
 
 test.beforeEach(async ({ page }) => {
@@ -71,7 +71,7 @@ test('every link on the Polaris pages leads to a page', async ({ page }) => {
     await page.goto(`/c/main${path}`);
     await expect(page.getByRole('heading', { name: /^Polaris — / }).first()).toBeVisible();
     await expect(page.locator('table').first()).toBeVisible();
-    const found = page.locator('main a[href], .MuiDrawer-paper[aria-label^="Polaris"] a[href]');
+    const found = page.locator('main a[href], [role="dialog"] a[href]');
     for (const href of await found.evaluateAll(all => all.map(a => a.getAttribute('href') ?? '')))
       links.add(href);
   }
@@ -137,6 +137,9 @@ test('settings apply on Save, not while typing', async ({ page }) => {
   const getStored = () => page.evaluate(() => localStorage.getItem('pluginConfigs') ?? '');
 
   await page.goto('/settings/plugins');
+  if (process.env.HEADLAMP_VERSION !== 'v0.28.0') {
+    await expect(page.getByRole('link', { name: 'Farhood Labs' })).toBeVisible();
+  }
   await page.getByRole('link', { name: 'headlamp-polaris' }).click();
   await page.getByRole('button', { name: 'Test Connection' }).click();
   await expect(page.getByText(/^Connected to main/)).toBeVisible();
@@ -153,4 +156,14 @@ test('settings apply on Save, not while typing', async ({ page }) => {
   await expect.poll(getStored).toContain(custom);
   await page.goto('/c/main/polaris');
   await expect(page.getByText(/not reachable \(404\)/)).toBeVisible();
+});
+
+test('uses Spanish from Headlamp while keeping Kubernetes names intact', async ({ page }) => {
+  test.skip(process.env.HEADLAMP_VERSION === 'v0.28.0', 'No plugin translation hook');
+  await page.addInitScript(() => localStorage.setItem('i18nextLng', 'es'));
+  await page.goto('/c/main/polaris/namespaces?namespace=shop');
+  const panel = getPanel(page, 'shop');
+  await expect(panel.getByText('Comprobaciones fallidas', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Cerrar panel' })).toBeVisible();
+  await expect(panel.getByText('Ejecución como root').first()).toBeVisible();
 });

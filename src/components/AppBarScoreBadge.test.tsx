@@ -55,3 +55,20 @@ it('stays hidden when Polaris is not available', async () => {
   await waitFor(() => expect(request).toHaveBeenCalled());
   expect(screen.queryByRole('button')).toBeNull();
 });
+
+it('hides the cached badge on error and restores it on recovery', async () => {
+  const { refreshAudit } = await import('../api/auditStore');
+  const { DEFAULT_DASHBOARD_URL } = await import('../api/settings');
+  const source = { cluster: 'main', dashboardUrl: DEFAULT_DASHBOARD_URL };
+  renderWithPolaris(<AppBarScoreBadge />);
+  await screen.findByRole('button');
+  request.mockRejectedValueOnce(new Error('offline'));
+  await act(async () => {
+    await refreshAudit(source);
+  });
+  expect(screen.queryByRole('button')).toBeNull();
+  await act(async () => {
+    await refreshAudit(source);
+  });
+  expect(screen.getByRole('button')).toBeTruthy();
+});

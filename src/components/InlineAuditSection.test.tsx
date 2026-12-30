@@ -1,9 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { refreshAudit } from '../api/auditStore';
+import { DEFAULT_DASHBOARD_URL } from '../api/settings';
 import { headlamp, request } from '../testing/headlamp';
-import { renderWithPolaris, resetPolaris, rowsOf } from '../testing/render';
+import { audit, renderWithPolaris, resetPolaris, rowsOf } from '../testing/render';
 import { KubeObject } from './common';
 import InlineAuditSection from './InlineAuditSection';
 
@@ -85,6 +87,8 @@ describe('exemptions', () => {
       ['All checks', 'polaris.fairwinds.com/exempt'],
       ['Host IPC', 'polaris.fairwinds.com/hostIPCSet-exempt'],
     ]);
+    await screen.findByText('Failing Checks');
+    expect(screen.queryByText('Add Exemption')).toBeNull();
   });
 
   it('adds the selected checks', async () => {
@@ -106,6 +110,37 @@ describe('exemptions', () => {
       'next Polaris audit'
     );
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('hides already covered failures while waiting for the next audit', async () => {
+    const { resource } = makeResource('web', {
+      annotations: { 'polaris.fairwinds.com/deploymentMissingReplicas-exempt': 'true' },
+    });
+    renderWithPolaris(<InlineAuditSection resource={resource} />);
+    await userEvent.click(await screen.findByText('Add Exemption'));
+    expect(screen.queryByRole('checkbox', { name: 'Deployment Replicas' })).toBeNull();
+    expect(screen.getByRole('checkbox', { name: 'Run as Root' })).toBeTruthy();
+  });
+
+  it('rechecks watched annotations before a pending selection can be applied', async () => {
+    const { resource, patch } = makeResource('web');
+    let update!: (value: Record<string, string>) => void;
+    function Watch() {
+      const [current, setCurrent] = React.useState<Record<string, string>>({});
+      update = setCurrent;
+      resource.metadata.annotations = current;
+      return <InlineAuditSection resource={resource} />;
+    }
+    renderWithPolaris(<Watch />);
+    await userEvent.click(await screen.findByText('Add Exemption'));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Run as Root' }));
+    act(() => update({ 'polaris.fairwinds.com/runAsRootAllowed-exempt': 'true' }));
+    expect(screen.queryByRole('checkbox', { name: 'Run as Root' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    act(() => update(annotations));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByText('Add Exemption')).toBeNull();
+    expect(patch).not.toHaveBeenCalled();
   });
 
   it('can exempt from all checks', async () => {
@@ -160,4 +195,69 @@ describe('exemptions', () => {
     await screen.findByRole('region', { name: 'Exemptions' });
     await waitFor(() => expect(screen.queryAllByRole('button')).toEqual([]));
   });
+});
+
+it('uses the drawer resource cluster for requests and navigation', async () => {
+  const { resource } = makeResource('web');
+  resource.cluster = 'other';
+  renderWithPolaris(<InlineAuditSection resource={resource} />, '/c/main/pods', resource.cluster);
+  expect(await screen.findByRole('link', { name: 'All results in shop' })).toHaveAttribute(
+    'href',
+    '/c/other/polaris/namespaces?namespace=shop'
+  );
+  expect(request).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ cluster: 'other' })
+  );
+});
+
+it.each(['2026-01-02T00:00:00Z', '2025-06-01T00:00:00Z'])(
+  'withholds old failures from a new incarnation created %s',
+  async creationTimestamp => {
+    const { resource } = makeResource('web', {
+      creationTimestamp,
+      annotations: { 'polaris.fairwinds.com/exempt': 'true' },
+    });
+    renderWithPolaris(<InlineAuditSection resource={resource} />);
+    await screen.findByText(/isn't in the latest Polaris audit/);
+    expect(screen.queryByText('Run as Root')).toBeNull();
+    expect(screen.queryByText('Add Exemption')).toBeNull();
+    expect(screen.getByText('All checks')).toBeTruthy();
+  }
+);
+
+it('shows no score on a workload without evaluated checks', async () => {
+  request.mockResolvedValue({
+    ...audit,
+    Results: [{ ...audit.Results[0], Results: {}, PodResult: null }],
+  });
+  renderWithPolaris(<InlineAuditSection resource={makeResource('web').resource} />);
+  await screen.findByText('No checks were evaluated here.');
+  expect(screen.queryByTestId('row-Score')).toBeNull();
+});
+
+it('keeps live exemptions available independently of audit access', async () => {
+  request.mockRejectedValue(new Error('offline'));
+  const { resource } = makeResource('web', {
+    annotations: { 'polaris.fairwinds.com/exempt': 'true' },
+  });
+  renderWithPolaris(<InlineAuditSection resource={resource} />);
+  await screen.findByRole('alert');
+  expect(screen.getByText('All checks')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Remove exemption: All checks' })).toBeTruthy();
+  expect(screen.queryByText('Add Exemption')).toBeNull();
+});
+
+it('labels a retained audit, offers Retry and disables additions until recovery', async () => {
+  renderWithPolaris(<InlineAuditSection resource={makeResource('web').resource} />);
+  await screen.findByText('Add Exemption');
+  request.mockRejectedValueOnce(new Error('offline'));
+  await act(async () => {
+    await refreshAudit({ cluster: 'main', dashboardUrl: DEFAULT_DASHBOARD_URL });
+  });
+  expect(screen.getByText(/Audited/)).toHaveTextContent(audit.AuditTime);
+  expect(screen.queryByText('Add Exemption')).toBeNull();
+  await userEvent.click(screen.getByText('Retry'));
+  await screen.findByText('Add Exemption');
+  expect(screen.queryByRole('alert')).toBeNull();
 });

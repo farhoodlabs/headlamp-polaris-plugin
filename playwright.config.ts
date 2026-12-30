@@ -4,6 +4,7 @@ import { defineConfig } from '@playwright/test';
 // Build the plugin first. HEADLAMP_VERSION selects the version of Headlamp.
 const version = process.env.HEADLAMP_VERSION ?? 'v0.47.0';
 const mounts = [
+  `${__dirname}/dist/locales:/headlamp/plugins/headlamp-polaris/locales:ro`,
   `${__dirname}/dist/main.js:/headlamp/plugins/headlamp-polaris/main.js:ro`,
   `${__dirname}/package.json:/headlamp/plugins/headlamp-polaris/package.json:ro`,
   `${__dirname}/e2e/kubeconfig.yaml:/kubeconfig.yaml:ro`,
@@ -39,8 +40,8 @@ export default defineConfig({
       ],
     },
     viewport: { width: 1280, height: 800 },
-    trace: 'retain-on-failure',
-    screenshot: 'only-on-failure',
+    trace: process.env.CI ? 'off' : 'retain-on-failure',
+    screenshot: process.env.CI ? 'off' : 'only-on-failure',
   },
   webServer: [
     {

@@ -125,10 +125,15 @@ describe('errors', () => {
   ])('explains status %s from a full URL', async (status, message) => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: false, status });
     vi.stubGlobal('fetch', fetchMock);
-    saveConfig(PLUGIN_NAME, { dashboardUrl: 'https://polaris.example.com/' });
+    saveConfig(PLUGIN_NAME, {
+      dashboardCluster: 'main',
+      dashboardUrl: 'https://polaris.example.com/',
+    });
     renderProbe();
     await waitFor(() => expect(text()).toMatch(message));
-    expect(fetchMock).toHaveBeenCalledWith('https://polaris.example.com/results.json');
+    expect(fetchMock).toHaveBeenCalledWith('https://polaris.example.com/results.json', {
+      signal: expect.anything(),
+    });
     expect(request).not.toHaveBeenCalled();
   });
 
@@ -143,4 +148,65 @@ it('throws outside a provider', () => {
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
   expect(() => render(<Probe />)).toThrow('within a PolarisDataProvider');
   consoleError.mockRestore();
+});
+
+it('limits a direct URL to the bound cluster and uses the service proxy elsewhere', async () => {
+  const direct = vi.fn().mockResolvedValue({ ok: true, json: async () => named('direct') });
+  vi.stubGlobal('fetch', direct);
+  const dashboardUrl = 'https://polaris.example.com';
+  saveConfig(PLUGIN_NAME, { dashboardUrl });
+  renderProbe();
+  await waitFor(() => expect(text()).toContain('main|example'));
+  expect(direct).not.toHaveBeenCalled();
+  act(() => saveConfig(PLUGIN_NAME, { dashboardUrl, dashboardCluster: 'main' }));
+  await waitFor(() => expect(text()).toContain('main|direct'));
+  request.mockResolvedValue(named('second'));
+  act(() => setCluster('other'));
+  await waitFor(() => expect(text()).toContain('other|second'));
+  expect(request).toHaveBeenLastCalledWith(expect.stringContaining('/proxy/results.json'), {
+    method: 'GET',
+    cluster: 'other',
+  });
+  act(() => setCluster('main'));
+  await waitFor(() => expect(text()).toContain('main|direct'));
+  expect(direct).toHaveBeenCalledTimes(1);
+});
+
+it('shares failed polls across staggered mounts and expires idle entries', async () => {
+  vi.useFakeTimers();
+  request.mockRejectedValue(new Error('offline'));
+  const first = renderProbe('a');
+  await act(() => vi.advanceTimersByTimeAsync(20000));
+  const second = renderProbe('b');
+  await act(() => vi.advanceTimersByTimeAsync(279000));
+  expect(request).toHaveBeenCalledTimes(1);
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(request).toHaveBeenCalledTimes(2);
+  first.unmount();
+  second.unmount();
+  await act(() => vi.advanceTimersByTimeAsync(300000));
+  expect(request).toHaveBeenCalledTimes(2);
+  renderProbe();
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(request).toHaveBeenCalledTimes(3);
+});
+
+it('aborts a stalled direct response body and allows immediate recovery', async () => {
+  vi.useFakeTimers();
+  const { refreshAudit } = await import('./auditStore');
+  const source = { cluster: 'main', dashboardUrl: 'https://polaris.example.com' };
+  const get = vi
+    .fn()
+    .mockResolvedValueOnce({ ok: true, json: () => new Promise(() => {}) })
+    .mockResolvedValue({ ok: true, json: async () => audit });
+  vi.stubGlobal('fetch', get);
+  saveConfig(PLUGIN_NAME, { dashboardUrl: source.dashboardUrl, dashboardCluster: 'main' });
+  renderProbe();
+  await act(() => vi.advanceTimersByTimeAsync(120000));
+  expect(text()).toContain('timed out');
+  expect(get.mock.calls[0][1].signal.aborted).toBe(true);
+  await act(async () => {
+    await refreshAudit(source);
+  });
+  expect(text()).toBe('main|example|idle|');
 });

@@ -18,10 +18,14 @@ export function resetPolaris() {
 }
 
 /** Renders a component the way index.tsx registers it. */
-export function renderWithPolaris(element: React.ReactElement, path = '/c/main/polaris') {
+export function renderWithPolaris(
+  element: React.ReactElement,
+  path = '/c/main/polaris',
+  resourceCluster?: string
+) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <PolarisDataProvider>{element}</PolarisDataProvider>
+      <PolarisDataProvider resourceCluster={resourceCluster}>{element}</PolarisDataProvider>
     </MemoryRouter>
   );
 }

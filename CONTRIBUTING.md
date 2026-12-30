@@ -25,8 +25,11 @@ CI runs these. All of them must pass:
 pnpm run lint
 pnpm run tsc
 pnpm run format:check
+pnpm run i18n --check
 pnpm run test --coverage
 pnpm run build
+pnpm run package
+node scripts/check-package.mjs
 node scripts/check-links.mjs
 ```
 
@@ -46,6 +49,14 @@ Set `HEADLAMP_VERSION`, for example to `v0.28.0`, to use another version.
 - Record decisions that shape the architecture as an [ADR](docs/architecture/adr/README.md).
 
 Work on a branch, and use [Conventional Commits](https://www.conventionalcommits.org/) for commit messages and pull request titles, for example `fix: show the score of the current cluster`. Pull requests are merged with a merge commit.
+
+## Public examples and screenshots
+
+Only use the invented audit in `src/testing/audit.json` and the local fake API for examples, screenshots or recordings. Use a clean browser profile. Check the whole image, including the address bar, identity, tabs, notifications and image metadata. Use reserved example domains and invented names. Never upload real cluster pages, audit exports, console logs, traces or kubeconfigs to GitHub or Artifact Hub. CI disables browser captures and checks release archive contents.
+
+## Translation
+
+Use Headlamp's translation hook through `usePolarisTranslation()` and call `t()` with a literal English message. Interpolate identifiers and server messages as values. Add locales in `package.json` under `headlamp.i18n`. Run `pnpm run i18n`, translate the new entries under `locales/` and run `pnpm run i18n --check`. The TypeScript extractor writes [Headlamp locale files](https://headlamp.dev/docs/latest/development/plugins/i18n/) and validates placeholders. The toolkit copies these files into the archive.
 
 ## Release
 

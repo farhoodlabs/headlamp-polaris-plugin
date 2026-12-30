@@ -1,4 +1,5 @@
 import { ConfigStore } from '@kinvolk/headlamp-plugin/lib';
+import type { Translate } from './i18n';
 
 /** Must equal the name in package.json, which Headlamp uses as the settings key. */
 export const PLUGIN_NAME = 'headlamp-polaris';
@@ -9,13 +10,15 @@ export interface PolarisSettings {
   refreshInterval?: number;
   /** Service proxy path or full URL. Empty means the default. */
   dashboardUrl?: string;
+  /** An external dashboard is authoritative only for this cluster. */
+  dashboardCluster?: string;
 }
 
 export const INTERVAL_OPTIONS = [
-  { label: '1 minute', value: 60 },
-  { label: '5 minutes', value: 300 },
-  { label: '10 minutes', value: 600 },
-  { label: '30 minutes', value: 1800 },
+  { label: (t: Translate) => t('1 minute'), value: 60 },
+  { label: (t: Translate) => t('5 minutes'), value: 300 },
+  { label: (t: Translate) => t('10 minutes'), value: 600 },
+  { label: (t: Translate) => t('30 minutes'), value: 1800 },
 ];
 
 const DEFAULT_INTERVAL_SECONDS = 300;
@@ -37,26 +40,41 @@ export function isFullUrl(url: string): boolean {
 
 /** Accepts http(s) URLs and absolute paths. The value is used as a link target. */
 export function isValidDashboardUrl(url: string): boolean {
+  if (/[?#\\\s]/.test(url)) return false;
   if (/^\/(?!\/)/.test(url)) return true;
   if (!isFullUrl(url)) return false;
   try {
-    return new URL(url).hostname !== '';
+    const { hostname, username, password } = new URL(url);
+    return !!hostname && !username && !password;
   } catch {
     return false;
   }
 }
 
+type ResolvedSettings = PolarisSettings & { refreshInterval: number; dashboardUrl: string };
+
+/** Never implicitly reuse an external source across contexts, including legacy settings. */
+export function dashboardForCluster(settings: ResolvedSettings, cluster: string | null) {
+  if (isFullUrl(settings.dashboardUrl) && settings.dashboardCluster !== cluster) {
+    return DEFAULT_DASHBOARD_URL;
+  }
+  return settings.dashboardUrl;
+}
+
 /** Fills in legacy values and defaults, and replaces an unusable URL with the default. */
-export function resolveSettings(stored: PolarisSettings | undefined): Required<PolarisSettings> {
+export function resolveSettings(stored: PolarisSettings | undefined): ResolvedSettings {
   const interval = Number(stored?.refreshInterval ?? localStorage.getItem(LEGACY_INTERVAL_KEY));
   const url = (stored?.dashboardUrl ?? localStorage.getItem(LEGACY_URL_KEY) ?? '').trim();
   return {
-    refreshInterval: interval > 0 ? interval : DEFAULT_INTERVAL_SECONDS,
+    dashboardCluster: stored?.dashboardCluster,
+    refreshInterval: INTERVAL_OPTIONS.some(o => o.value === interval)
+      ? interval
+      : DEFAULT_INTERVAL_SECONDS,
     dashboardUrl: isValidDashboardUrl(url) ? url : DEFAULT_DASHBOARD_URL,
   };
 }
 
 /** Returns the saved settings and re-renders when the user saves new ones. */
-export function usePolarisSettings(): Required<PolarisSettings> {
+export function usePolarisSettings(): ResolvedSettings {
   return resolveSettings(useStoredSettings());
 }

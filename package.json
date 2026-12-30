@@ -11,12 +11,20 @@
   },
   "homepage": "https://github.com/farhoodlabs/headlamp-polaris-plugin#readme",
   "author": "farhoodlabs",
+  "origin": "Farhood Labs",
   "license": "Apache-2.0",
   "packageManager": "pnpm@10.32.1",
   "engines": {
     "node": ">=22.13"
   },
+  "headlamp": {
+    "i18n": [
+      "en",
+      "es"
+    ]
+  },
   "scripts": {
+    "i18n": "node scripts/i18n.mjs",
     "start": "headlamp-plugin start",
     "build": "headlamp-plugin build",
     "package": "headlamp-plugin package",
@@ -42,14 +50,15 @@
       "@storybook/react-webpack5": "-",
       "storybook": "-",
       "msw-storybook-addon": "-",
-      "i18next-parser": "-",
+      "@kinvolk/headlamp-plugin>i18next": "26.3.4",
       "tar": "^8.2.3",
       "undici": "^7.30.5",
       "lodash": "^4.18.1",
       "vite": "^6.4.6",
       "vitest": "^4.1.12",
       "jsdom": "^29.1.1",
-      "@vitest/coverage-istanbul": "-"
+      "@vitest/coverage-istanbul": "-",
+      "i18next-parser": "-"
     },
     "onlyBuiltDependencies": [
       "@swc/core",
@@ -71,6 +80,7 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/react-router-dom": "5.3.3",
     "@vitest/coverage-v8": "^4.1.12",
     "eslint": "^8.57.1",
     "jsdom": "^29.1.1",

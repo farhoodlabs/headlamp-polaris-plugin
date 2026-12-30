@@ -22,7 +22,7 @@ Scores are the same as in the Polaris dashboard.
 
 ## Install
 
-1. In Headlamp, open the plugin catalog, search for **Polaris** and install it. If you deploy Headlamp with Helm, see [Installation](docs/installation.md#install-with-helm).
+1. For in-cluster Headlamp, use [Helm](docs/installation.md#install-with-helm) or [manual installation](docs/installation.md#install-by-hand). On desktop, find [Polaris by Farhood Labs](https://artifacthub.io/packages/headlamp/headlamp-polaris/headlamp-polaris) in the [plugin catalog](docs/installation.md#install-on-desktop). Keep the verified publisher filter on. The official-only filter can hide this community plugin.
 2. Allow Headlamp users to read the audit:
 
    ```yaml
@@ -55,7 +55,7 @@ Scores are the same as in the Polaris dashboard.
 ## Good to know
 
 - **Polaris does not refresh its audit.** The Polaris dashboard runs one audit and serves it until its pod restarts. The plugin shows the age of the audit, and [Troubleshooting](docs/troubleshooting.md#the-results-are-old) has a way to renew it.
-- **Exempted checks are not counted.** Polaris leaves them out of its results, so the plugin can't show how many there are. "Skipped" counts failed checks that the Polaris configuration ignores.
+- **Ignored and exempted checks are normally absent.** [Polaris evaluates warning and danger checks](https://polaris.docs.fairwinds.com/customization/checks/). “Skipped” only counts explicit ignored failures from compatible providers. A zero or missing count tells you nothing about how many checks were disabled.
 
 ## License
 

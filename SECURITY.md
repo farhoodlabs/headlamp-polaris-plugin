@@ -28,7 +28,7 @@ Exemptions deserve attention in a review:
 ## Data
 
 - The results list resource names, namespaces and failed security checks. Treat them as sensitive, because they show where a cluster is weak.
-- The plugin keeps results in memory only. It stores two settings in the browser: the refresh interval and the dashboard URL.
+- The plugin keeps results in memory only. Headlamp stores the refresh interval, dashboard URL and the cluster selected for an external dashboard in the browser. Never put credentials in the URL.
 - It sends nothing to third parties. If you set a full URL as the dashboard URL, the browser requests the results from that address, without Kubernetes credentials.
 
 Exposing the Polaris dashboard outside the cluster isn't recommended, because it has no login of its own. Through the API server, Kubernetes checks every request.
@@ -38,3 +38,9 @@ Exposing the Polaris dashboard outside the cluster isn't recommended, because it
 - Every release lists the SHA-256 checksum of its archive on Artifact Hub, and Headlamp checks it during installation.
 - A published version never changes.
 - CI fails if a dependency has a known vulnerability rated high or critical.
+
+## Development dependencies
+
+Run `pnpm audit` to see the complete report. The Headlamp toolkit's development dependency on i18next is pinned to the [patched version](https://github.com/advisories/GHSA-6jcc-5g8w-32mx). The host provides translation services at runtime.
+
+[GHSA-848j-6mx2-7j84](https://github.com/advisories/GHSA-848j-6mx2-7j84) has no patched release of elliptic. It is installed through the toolkit's browser polyfills. The Vite configuration only enables process, buffer and stream. The plugin does not import browser cryptography. Keep this advisory visible and recheck the dependency path when the toolkit changes. See [the maintenance issue](https://github.com/farhoodlabs/headlamp-polaris-plugin/issues/249).

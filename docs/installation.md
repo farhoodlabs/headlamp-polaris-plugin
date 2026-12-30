@@ -1,5 +1,13 @@
 # Installation
 
+## Install on desktop
+
+1. Open the Plugin Catalog in Headlamp Desktop and search for **Polaris**.
+2. If needed and permitted by policy, turn off the official-only filter in the catalog settings. Keep the verified publisher filter enabled.
+3. Match [headlamp-polaris](https://artifacthub.io/packages/headlamp/headlamp-polaris/headlamp-polaris) to the verified Farhood Labs publisher and the farhoodlabs/headlamp-polaris-plugin source. Install and reload Headlamp. Restore the original filters.
+
+For a managed catalog, ask your administrator to install the package. In-cluster deployments use Helm or manual installation.
+
 ## Install with Helm
 
 The [Headlamp chart](https://github.com/kubernetes-sigs/headlamp/tree/main/charts/headlamp) can install plugins when Headlamp starts:
@@ -27,7 +35,7 @@ For a Headlamp without access to Artifact Hub, download the archive of a [releas
 tar xzf headlamp-polaris-<version>.tar.gz -C /headlamp/plugins
 ```
 
-This creates a directory with `main.js` and `package.json`.
+Keep the plugin directory intact, including `main.js`, `package.json` and any packaged `locales/` files.
 
 ## Permissions
 
@@ -134,6 +142,10 @@ Open Headlamp's settings, then **Plugins** and **headlamp-polaris**. Settings ar
 
 - A full URL such as `https://polaris.example.com`. The browser then requests it directly, without the user's Kubernetes credentials. Polaris doesn't send CORS headers, so the proxy in front of it has to allow the address of Headlamp.
 
-The URL applies to every cluster in Headlamp.
+A proxy path is resolved within each cluster. For a full URL, choose the **Dashboard cluster** that the external service actually audits. Other clusters use their own default service proxy. Editing the URL clears the selection. After upgrading from a version without cluster binding, select the cluster and save to reactivate a previously saved full URL. Until then, all clusters use the default proxy.
+
+Use a dashboard base address without credentials, query parameters or fragments. The plugin appends `/results.json`. Invalid addresses fall back to the default proxy. Direct downloads time out after two minutes.
+
+On hosts with plugin translation support, setting Headlamp to Spanish translates the plugin. Older hosts retain English. Kubernetes names and server messages stay as supplied.
 
 **Test connection** tries the URL on the form before you save it.

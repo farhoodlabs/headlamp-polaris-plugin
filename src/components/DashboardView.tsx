@@ -8,9 +8,11 @@ import {
 } from '@kinvolk/headlamp-plugin/lib/CommonComponents';
 import Box from '@mui/material/Box';
 import { useTheme } from '@mui/material/styles';
+import Typography from '@mui/material/Typography';
 import React from 'react';
 import { getCheckName } from '../api/checkNames';
-import { AuditData, countResults, getClusterScore } from '../api/polaris';
+import { usePolarisTranslation } from '../api/i18n';
+import { AuditData, countResults, getClusterScore, hasChecks } from '../api/polaris';
 import { usePolarisDataContext } from '../api/PolarisDataContext';
 import { getTopIssues, TopIssue } from '../api/topIssues';
 import { AuditError, AuditHeader, countRows, NoData, SeverityLabel } from './common';
@@ -47,57 +49,62 @@ function DistributionBar({ segments }: { segments: Segment[] }) {
 }
 
 function Overview({ data }: { data: AuditData }) {
+  const t = usePolarisTranslation();
   const { palette } = useTheme();
   const counts = React.useMemo(() => countResults(data.Results), [data]);
   const topIssues = React.useMemo(() => getTopIssues(data), [data]);
   const segments = [
-    { name: 'Pass', value: counts.pass, fill: palette.success.main },
-    { name: 'Warning', value: counts.warning, fill: palette.warning.main },
-    { name: 'Danger', value: counts.danger, fill: palette.error.main },
+    { name: t('Pass'), value: counts.pass, fill: palette.success.main },
+    { name: t('Warning'), value: counts.warning, fill: palette.warning.main },
+    { name: t('Danger'), value: counts.danger, fill: palette.error.main },
   ];
 
   return (
     <>
-      <SectionBox title="Cluster Score">
-        <PercentageCircle
-          data={segments}
-          total={counts.total - counts.skipped}
-          label={`${getClusterScore(data)}%`}
-        />
+      <SectionBox title={t('Cluster Score')}>
+        {hasChecks(counts) ? (
+          <PercentageCircle
+            data={segments}
+            total={counts.total - counts.skipped}
+            label={`${getClusterScore(data)}%`}
+          />
+        ) : (
+          <Typography>{t('No checks were evaluated here.')}</Typography>
+        )}
       </SectionBox>
 
-      <SectionBox title="Check Distribution">
-        <DistributionBar segments={segments} />
-        <NameValueTable rows={countRows(counts)} />
+      <SectionBox title={t('Check Distribution')}>
+        {hasChecks(counts) && <DistributionBar segments={segments} />}
+        <NameValueTable rows={countRows(counts, t)} />
       </SectionBox>
 
       {topIssues.length > 0 && (
-        <SectionBox title="Top Issues">
+        <SectionBox title={t('Top Issues')}>
           <SimpleTable
             columns={[
-              { label: 'Check', getter: (issue: TopIssue) => getCheckName(issue.checkId) },
-              { label: 'Category', getter: (issue: TopIssue) => issue.category },
+              { label: t('Check'), getter: (issue: TopIssue) => getCheckName(issue.checkId, t) },
+              { label: t('Category'), getter: (issue: TopIssue) => issue.category },
               {
-                label: 'Severity',
+                label: t('Severity'),
                 getter: (issue: TopIssue) => <SeverityLabel severity={issue.severity} />,
               },
-              { label: 'Affected Resources', getter: (issue: TopIssue) => issue.resources },
+              { label: t('Affected Resources'), getter: (issue: TopIssue) => issue.resources },
             ]}
             data={topIssues}
           />
         </SectionBox>
       )}
 
-      <SectionBox title="Cluster Info">
+      <SectionBox title={t('Cluster Info')}>
         <NameValueTable
           rows={[
-            { name: 'Nodes', value: String(data.ClusterInfo.Nodes) },
-            { name: 'Pods', value: String(data.ClusterInfo.Pods) },
+            { name: t('Nodes'), value: String(data.ClusterInfo.Nodes) },
+            { name: t('Pods'), value: String(data.ClusterInfo.Pods) },
             {
-              name: 'Namespaces',
+              name: t('Namespaces'),
               value: <Link routeName="polaris-namespaces">{data.ClusterInfo.Namespaces}</Link>,
             },
-            { name: 'Controllers', value: String(data.ClusterInfo.Controllers) },
+            { name: t('Controllers'), value: String(data.ClusterInfo.Controllers) },
           ]}
         />
       </SectionBox>
@@ -106,13 +113,14 @@ function Overview({ data }: { data: AuditData }) {
 }
 
 export default function DashboardView() {
+  const t = usePolarisTranslation();
   const { data, loading, error } = usePolarisDataContext();
 
-  if (loading && !data && !error) return <Loader title="Loading Polaris audit data..." />;
+  if (loading && !data && !error) return <Loader title={t('Loading Polaris audit data...')} />;
 
   return (
     <>
-      <AuditHeader title="Polaris — Overview" />
+      <AuditHeader title={t('Polaris — Overview')} />
       {error && <AuditError error={error} />}
       {data && <Overview data={data} />}
       {!data && !error && <NoData />}

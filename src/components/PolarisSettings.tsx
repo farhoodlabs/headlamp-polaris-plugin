@@ -6,10 +6,12 @@ import Button from '@mui/material/Button';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import React from 'react';
-import { fetchAudit } from '../api/auditStore';
+import { AuditFailure, fetchAudit } from '../api/auditStore';
+import { usePolarisTranslation } from '../api/i18n';
 import {
   DEFAULT_DASHBOARD_URL,
   INTERVAL_OPTIONS,
+  isFullUrl,
   isValidDashboardUrl,
   PolarisSettings as Settings,
   resolveSettings,
@@ -22,6 +24,7 @@ interface PolarisSettingsProps {
 }
 
 export default function PolarisSettings({ data, onDataChange }: PolarisSettingsProps) {
+  const t = usePolarisTranslation();
   const settings = resolveSettings(data);
   // The text as typed, which may not be a usable address yet.
   const url = data?.dashboardUrl ?? settings.dashboardUrl;
@@ -30,9 +33,19 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
   // The settings page is outside any cluster, so the test has to ask for one.
   const clusters = Object.keys(K8s.useClustersConf() ?? {});
   const [chosenCluster, setChosenCluster] = React.useState('');
-  const cluster = clusters.includes(chosenCluster) ? chosenCluster : clusters[0] ?? '';
+  const external = isFullUrl(settings.dashboardUrl);
+  const selected = external ? settings.dashboardCluster : chosenCluster;
+  const cluster =
+    selected && clusters.includes(selected) ? selected : external ? '' : clusters[0] ?? '';
   const [testing, setTesting] = React.useState(false);
   const [result, setResult] = React.useState<{ ok: boolean; message: string } | null>(null);
+
+  const generation = React.useRef(0);
+  React.useEffect(() => {
+    generation.current++;
+    setResult(null);
+    setTesting(false);
+  }, [url, cluster]);
 
   function change(values: Settings) {
     setResult(null);
@@ -40,72 +53,97 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
   }
 
   async function testConnection() {
+    const current = ++generation.current;
     setTesting(true);
     setResult(null);
     try {
       const audit = await fetchAudit({ cluster, dashboardUrl: settings.dashboardUrl });
+      if (current !== generation.current) return;
       const time = new Date(audit.AuditTime).toLocaleString();
-      setResult({ ok: true, message: `Connected to ${cluster}. Last audit: ${time}` });
+      const target = external ? new URL(settings.dashboardUrl).origin : cluster;
+      setResult({
+        ok: true,
+        message: t('Connected to {{target}}. Last audit: {{time}}', { target, time }),
+      });
     } catch (error: unknown) {
-      setResult({ ok: false, message: error instanceof Error ? error.message : String(error) });
+      if (current === generation.current)
+        setResult({
+          ok: false,
+          message: error instanceof AuditFailure ? error.describe(t) : String(error),
+        });
     } finally {
-      setTesting(false);
+      if (current === generation.current) setTesting(false);
     }
   }
 
+  const proxyHint = t(
+    'A service proxy path, or a full URL such as https://polaris.example.com. Leave empty for the default.'
+  );
+  const invalidHint = t(
+    'Enter a path starting with / or an HTTP(S) URL without credentials, a query or a fragment. Invalid values use the default proxy.'
+  );
+  const clusterHint = t(
+    'Choose the cluster this dashboard reports on. All other clusters use the default service proxy.'
+  );
+
   return (
-    <SectionBox title="Polaris Settings">
+    <SectionBox title={t('Polaris Settings')}>
       <NameValueTable
         rows={[
           {
-            name: 'Refresh Interval',
+            name: t('Refresh Interval'),
             value: (
               <TextField
                 select
                 size="small"
                 value={settings.refreshInterval}
                 onChange={e => change({ refreshInterval: Number(e.target.value) })}
-                inputProps={{ 'aria-label': 'Refresh Interval' }}
+                inputProps={{ 'aria-label': t('Refresh Interval') }}
               >
                 {INTERVAL_OPTIONS.map(({ label, value }) => (
                   <MenuItem key={value} value={value}>
-                    {label}
+                    {label(t)}
                   </MenuItem>
                 ))}
               </TextField>
             ),
           },
           {
-            name: 'Dashboard URL',
+            name: t('Dashboard URL'),
             value: (
               <TextField
                 fullWidth
                 size="small"
                 value={url}
-                onChange={e => change({ dashboardUrl: e.target.value })}
+                onChange={e =>
+                  change({ dashboardUrl: e.target.value, dashboardCluster: undefined })
+                }
                 placeholder={DEFAULT_DASHBOARD_URL}
                 error={!isUrlValid}
-                helperText={
-                  isUrlValid
-                    ? 'A service proxy path, or a full URL such as https://polaris.example.com. Leave empty for the default.'
-                    : 'Enter a path that starts with / or a full http(s) URL. Until then, the default is used.'
-                }
-                inputProps={{ 'aria-label': 'Dashboard URL' }}
+                helperText={isUrlValid ? proxyHint : invalidHint}
+                inputProps={{ 'aria-label': t('Dashboard URL') }}
               />
             ),
           },
           {
-            name: 'Connection Test',
+            name: external ? t('Dashboard cluster') : t('Connection Test'),
             value: (
               <>
                 <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                  {clusters.length > 1 && (
+                  {(external || clusters.length > 1) && (
                     <TextField
                       select
                       size="small"
                       value={cluster}
-                      onChange={e => setChosenCluster(e.target.value)}
-                      inputProps={{ 'aria-label': 'Cluster to test' }}
+                      onChange={e =>
+                        external
+                          ? change({ dashboardUrl: url, dashboardCluster: e.target.value })
+                          : setChosenCluster(e.target.value)
+                      }
+                      helperText={external ? clusterHint : undefined}
+                      inputProps={{
+                        'aria-label': external ? t('Dashboard cluster') : t('Cluster to test'),
+                      }}
                     >
                       {clusters.map(name => (
                         <MenuItem key={name} value={name}>
@@ -119,7 +157,7 @@ export default function PolarisSettings({ data, onDataChange }: PolarisSettingsP
                     onClick={testConnection}
                     disabled={testing || !cluster || !isUrlValid}
                   >
-                    {testing ? 'Testing…' : 'Test Connection'}
+                    {testing ? t('Testing…') : t('Test Connection')}
                   </Button>
                 </Box>
                 {result && (

@@ -84,6 +84,7 @@ function createRouteURL(name: string, params: Record<string, string> = {}) {
 }
 
 export const lib = {
+  useTranslation: undefined,
   ApiProxy: { request },
   ConfigStore,
   K8s: {

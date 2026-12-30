@@ -116,14 +116,6 @@
                 "Success": true,
                 "Severity": "danger",
                 "Category": "Security"
-              },
-              "pullPolicyNotAlways": {
-                "ID": "pullPolicyNotAlways",
-                "Message": "Image pull policy should be \"Always\"",
-                "Details": null,
-                "Success": false,
-                "Severity": "ignore",
-                "Category": "Reliability"
               }
             }
           }

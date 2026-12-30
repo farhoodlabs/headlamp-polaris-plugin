@@ -41,3 +41,11 @@ describe('resolveSettings', () => {
     expect(resolveSettings({ dashboardUrl: 'https:/' }).dashboardUrl).toBe(DEFAULT_DASHBOARD_URL);
   });
 });
+
+it.each([
+  'https://polaris.example.com/base?view=all',
+  'https://polaris.example.com/base#details',
+  '/proxy/?q=1',
+  '/proxy/#frag',
+  '/path with spaces',
+])('rejects unsupported dashboard form %s', url => expect(isValidDashboardUrl(url)).toBe(false));
