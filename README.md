@@ -56,6 +56,10 @@ Scores are the same as in the Polaris dashboard.
 - **Polaris does not refresh its audit.** The Polaris dashboard runs one audit and serves it until its pod restarts. The plugin shows the age of the audit, and [Troubleshooting](docs/troubleshooting.md#the-results-are-old) has a way to renew it.
 - **Ignored and exempted checks are normally absent.** [Polaris evaluates warning and danger checks](https://polaris.docs.fairwinds.com/customization/checks/). “Skipped” only counts explicit ignored failures from compatible providers. A zero or missing count tells you nothing about how many checks were disabled.
 
+## Support the project
+
+[Farhood Labs sponsorship and ways to help](https://github.com/farhoodlabs/.github/blob/main/SPONSORSHIP.md)
+
 ## License
 
 [Apache-2.0](LICENSE)
